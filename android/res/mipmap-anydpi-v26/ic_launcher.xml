@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- значок целиком лежит на заднем слое: система сама обрежет его кругом или квадратом -->
+<!-- the whole icon lies on the back layer: the system itself crops it to a circle or a square -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/icon_picture" />
     <foreground android:drawable="@android:color/transparent" />

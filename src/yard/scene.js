@@ -1,27 +1,27 @@
-// Двор за окном: одна и та же полянка в четыре времени года. Фонарь, скамейка, большое
-// дерево, забор, домик с огоньками, лес. Меняется то, чем всё это укрыто и украшено.
+// The yard outside the window: the same clearing in four seasons. A lamp, a bench, a big
+// tree, a fence, a cabin with lit windows, a forest. What changes is what all of it is covered and decorated with.
 //
-// Это такая же 3D-сцена, как комнаты, но считается она один раз, заранее (npm run bake),
-// и ложится картинками в assets/yard/. Небо, снег и дождь дорисовывает на ходу
+// It is a 3D scene just like the rooms, but it is computed only once, in advance (npm run bake),
+// and stored as pictures in assets/yard/. The sky, snow and rain are added on the fly by
 // src/yard/window.js.
 //
-// Размеры в метрах: y = 0 — земля, двор уходит от окна в сторону −z.
+// Sizes are in meters: y = 0 is the ground, the yard goes away from the window towards −z.
 
 import * as THREE from 'three';
 import { block, blob, join, lathe, leaves, loft, makeRandom, needles, noise, raw, SceneKit, smoothSeams } from '../scene/kit.js';
 
 export const SEASONS = { winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn' };
 
-/** Стекло окна в метрах и сколько в нём стёкол по ширине и высоте. Одинаковое во всех комнатах. */
+/** The window glass in meters and how many panes it has across and down. The same in all rooms. */
 export const GLASS = { width: 0.60, height: 0.98, columns: 2, rows: 3 };
 
-/** Откуда смотрим на двор. Окно — плоскость z = 0. */
+/** Where we look at the yard from. The window is the plane z = 0. */
 export const VIEW = { eye: [0, 1.75, 1.23], center: [0, 1.75], half: [GLASS.width / 2, GLASS.height / 2] };
 
 const LAMP = [-0.70, -5.4], TREE = [1.72, -6.9], CABIN = [0.45, -16.5];
-const MOON = [-0.42, 0.62, -0.66];       // откуда светит луна (направление)
+const MOON = [-0.42, 0.62, -0.66];       // where the moon shines from (a direction)
 
-/** Свет двора. Слой 0 — тёплый (фонарь, окна домика), 1 — луна, 4 — небо. */
+/** The light of the yard. Layer 0 is warm (the lamp, the windows of the cabin), 1 is the moon, 4 is the sky. */
 export const LIGHT = {
   planes: [-3, -9, -22], planeSoft: 14, glowLayer: 0,
   sky: [0.55, 0.72, 1.0], bounce: [0, 0, 0], window: [0, 0, 0],
@@ -46,19 +46,19 @@ export function buildYard(season) {
     { at: [lx, ground(lx, lz) + 2.14, lz], r: [0.05, 0.07, 0.05], power: 16, layer: 0 },
     { at: [cx - 0.5, 1.7, cz + 2.4], r: [0.9, 0.3, 0.2], power: 7, layer: 0 },
     { at: MOON.map((v) => v * 260), r: [5, 5, 5], power: 130000, layer: 1 },
-    { at: [0.1, 2.0, 0.55], r: [0.2, 0.2, 0.1], power: 0.16, layer: 0 },     // отсвет комнаты на подоконнике
+    { at: [0.1, 2.0, 0.55], r: [0.2, 0.2, 0.1], power: 0.16, layer: 0 },     // a glint of the room on the window sill
   ];
   const colors = ['#ffb163', '#ffa552', '#bcd2ff', '#ff9a4a'];
   fire.forEach((f, i) => { f.color = colors[i]; });
   return { kit, fire };
 }
 
-/** Снежный ком: мятый, но гладкий. */
+/** A lump of snow: crumpled but smooth. */
 const lump = (r, squash, seed, rough = 0.22, detail = 2) => smoothSeams(blob(r, { detail, rough, freq: 1.8, squash, seed }));
 
-// ---------------------------------------------------------------- земля
+// ---------------------------------------------------------------- the ground
 
-const lane = (z) => 0.10 + 0.34 * Math.sin(z * 0.50 + 1.1) + 0.035 * (-z - 3);   // середина тропинки
+const lane = (z) => 0.10 + 0.34 * Math.sin(z * 0.50 + 1.1) + 0.035 * (-z - 3);   // the middle of the path
 const onLane = (x, z, wide = 0.40) => Math.exp(-(((x - lane(z)) / wide) ** 2));
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -66,7 +66,7 @@ export function ground(x, z) {
   const soft = 0.09 * noise(x * 0.5, 0.3, z * 0.5) + 0.30 * noise(x * 0.12 + 3.1, 0.7, z * 0.12) * smooth(4, 14, -z);
   return soft - 0.05 * onLane(x, z) + smooth(14, 40, -z) * 1.3;
 }
-/** Толщина снега: на тропинке утоптан, вокруг мягкие сугробы. */
+/** Thickness of the snow: trodden down on the path, soft drifts around it. */
 function snowDepth(x, z) {
   const drift = 0.14 + 0.05 * noise(x * 1.1, 2.2, z * 0.8) + 0.05 * noise(x * 0.45, 5.1, z * 0.45);
   const steps = 0.022 * noise(x * 7, 1.7, z * 5) + 0.012 * noise(x * 16, 4.7, z * 12);
@@ -74,7 +74,7 @@ function snowDepth(x, z) {
   return drift * (1 - k) + (0.035 + steps) * k;
 }
 
-/** Сетка земли: у окна мелкая, вдали крупная — на картинке клетки выходят одинаковыми. */
+/** The mesh of the ground: fine near the window, coarse far away, so in the picture the cells come out equal. */
 function land(kit, s) {
   const rows = 260, columns = 190, pos = [], idx = [];
   for (let j = 0; j <= rows; j++) {
@@ -88,21 +88,21 @@ function land(kit, s) {
   kit.add(g, s.snowy ? 'snow' : 'soil', { tint: s.snowy ? null : { spring: '#a3ad7c', summer: '#8fa06a', autumn: '#a8906a' }[s.season] });
   if (s.snowy) return;
   grass(kit, s);
-  // каменные плиты тропинки
+  // stone slabs of the path
   for (let z = -2.6; z > -15; z -= 0.46 + 0.012 * -z) {
     const x = lane(z) + s.r.range(-0.07, 0.07), g2 = blob(0.21, { detail: 3, rough: 0.35, freq: 1.4, squash: [1.15, 0.16, 0.86], seed: z });
     kit.add(g2, 'ashlar', { at: [x, ground(x, z) + 0.012, z], rot: [0, s.r.next() * 6, 0], tint: s.r.pick(['#ffffff', '#e9e2d8', '#dfe5ea']) });
   }
 }
 
-/** Случайная точка земли, видимая из окна: вблизи реже на метр, но ровно на картинке. */
+/** A random point of the ground seen from the window: sparser per meter up close, but even in the picture. */
 function seen(r, [near, away] = [2.6, 26], wide = 0.30) {
-  // равномерно по высоте картинки, а не по метрам
+  // even over the height of the picture, not over the meters
   const d = 1 / (1 / near + (1 / away - 1 / near) * r.next()), z = -d;
   return [r.range(-1, 1) * (wide * (1.15 + d) + 0.2), z];
 }
 
-/** Трава: травинка — изогнутый треугольник. Вдали травинки толще, иначе они мельче точки экрана. */
+/** Grass: a blade is a bent triangle. Far blades are thicker, otherwise they get smaller than a pixel. */
 function grass(kit, s) {
   const { r } = s, colors = { spring: ['#a8cf6a', '#8fbf57', '#c2dc83'], summer: ['#7fa84c', '#6b9640', '#98b85e'], autumn: ['#b3a358', '#9c9450', '#c4aa5c'] }[s.season];
   for (const tint of colors) {
@@ -121,9 +121,9 @@ function grass(kit, s) {
   }
 }
 
-// ---------------------------------------------------------------- дальний план
+// ---------------------------------------------------------------- the background
 
-/** Холмы за лесом: силуэты, которые светлеют с расстоянием. */
+/** Hills behind the forest: silhouettes that get lighter with distance. */
 function hills(kit, s) {
   for (const [z, h, f, tint] of [[-95, 11, 0.045, s.snowy ? '#b9c6dc' : '#5c6b62'], [-190, 27, 0.021, s.snowy ? '#c3cfe4' : '#66747a']]) {
     const pos = [], idx = [], n = 160, wide = -z * 0.42;
@@ -137,14 +137,14 @@ function hills(kit, s) {
   }
 }
 
-/** Ель высотой 1: ярусы веток, на них веточки с хвоей, зимой — подушки снега. */
+/** A spruce of height 1: tiers of branches with needled twigs on them, and pillows of snow in winter. */
 function spruceParts(random, { tiers = 22, dense = 1, snowy }) {
   const twigs = [], pads = [];
   for (let i = 0; i < tiers; i++) {
     const k = i / tiers, y = 0.05 + 0.93 * k ** 0.95, reach = 0.25 * (1 - k) ** 0.82 + 0.010, n = Math.round(9 - 4 * k), turn = random.next() * 6.28;
     for (let j = 0; j < n; j++) {
       const a = turn + j / n * 6.28 + random.range(-0.28, 0.28), long = reach * random.range(0.78, 1.12), droop = 0.62 - 0.30 * k, c = Math.cos(a), d = Math.sin(a);
-      // ветка идёт чуть вверх, провисает и у кончика снова поднимается
+      // a branch goes slightly up, sags and rises again at the tip
       const at = (t) => [c * long * t, y + long * (0.10 * t - droop * t * t + 0.26 * t ** 4), d * long * t];
       const m = Math.max(3, Math.round(long / 0.030 * Math.sqrt(dense)));
       for (let q = 1; q <= m; q++) {
@@ -152,7 +152,7 @@ function spruceParts(random, { tiers = 22, dense = 1, snowy }) {
         twigs.push({ from: at(t - 1 / m), to: p });
         for (const side of [-1, 1]) twigs.push({ from: p, to: [p[0] + (c * 0.75 - d * side) * l, p[1] - l * 0.22, p[2] + (d * 0.75 + c * side) * l] });
       }
-      // снег лежит комками: на ветке их несколько, к кончику мельче
+      // the snow lies in lumps: there are several on a branch, smaller towards the tip
       if (snowy) for (let t = 0.16 + 0.1 * random.next(); t < 1.0; t += random.range(0.13, 0.24)) {
         if (random.next() < 0.12) continue;
         const p = at(t), size = long * random.range(0.075, 0.150) * (1.15 - 0.55 * t) + 0.0035, off = random.range(-0.10, 0.10) * long * (1 - t * 0.5);
@@ -176,14 +176,14 @@ function forest(kit, s) {
     if (parts.snow) kit.add(parts.snow, 'snow', { at, rot, scale, sway: 0.5 });
   };
   plant(near[0], -2.55, -9.6, 5.4); plant(near[1], -2.05, -12.8, 4.0); plant(near[0], 3.35, -12.5, 5.6); plant(near[1], 2.75, -16.5, 4.6); plant(near[1], -4.3, -15.5, 6.2);
-  // стена леса: ближе к середине деревья ниже, чтобы домику и небу было место
+  // the wall of the forest: the trees are lower near the middle to leave room for the cabin and the sky
   for (let i = 0; i < 74; i++) {
     const z = r.range(-23, -48), x = r.range(-1, 1) * (0.33 * -z + 1), mid = Math.exp(-(((x / -z) - 0.03) ** 2) / 0.022);
     plant(rough[i % 3], x, z, r.range(3.6, 6.4) * (1 - 0.42 * mid) * (0.8 + -z / 110));
   }
 }
 
-/** Бревенчатый домик: стены, крыша, труба, светящиеся окна и дверь. */
+/** A log cabin: walls, a roof, a chimney, glowing windows and a door. */
 function cabin(kit, s) {
   const [cx, cz] = CABIN, base = ground(cx, cz) - 0.05;
   const home = new THREE.Matrix4().makeRotationY(-0.42).setPosition(cx, base, cz);
@@ -194,7 +194,7 @@ function cabin(kit, s) {
     const y = 0.10 + i * 0.178, log = (x, z, along, len) => put(loft(along === 'x' ? [[-len / 2, 0, 0], [0, 0, 0], [len / 2, 0, 0]] : [[0, 0, -len / 2], [0, 0, 0], [0, 0, len / 2]], 0.098, { around: 12, step: 0.3 }), 'plank', { at: [x, y, z], tint: '#d9b48c' });
     log(0, D / 2, 'x', W + 0.35); log(0, -D / 2, 'x', W + 0.35); log(-W / 2, 0, 'z', D + 0.35); log(W / 2, 0, 'z', D + 0.35);
   }
-  // фронтоны и крыша
+  // the gables and the roof
   for (const x of [-W / 2, W / 2]) {
     const gable = new THREE.Shape([[-D / 2, 0], [D / 2, 0], [0, peak]].map((p) => new THREE.Vector2(...p)));
     put(new THREE.ShapeGeometry(gable), 'plank', { at: [x, H, 0], rot: [0, Math.PI / 2, 0], tint: '#cfa880' });
@@ -209,7 +209,7 @@ function cabin(kit, s) {
   if (s.snowy) for (let x = -W / 2 - 0.25; x < W / 2 + 0.3; x += s.r.range(0.05, 0.16)) put(lathe([[0, -s.r.range(0.05, 0.22)], [0.012, -0.02], [0.016, 0.02], [0, 0.02]], 7), 'glaze', { at: [x, H - 0.17, D / 2 + 0.47], tint: '#cfe0f5' });
   put(block(0.46, 1.25, 0.46, { round: 0.02, rough: 0.02, freq: 5, step: 0.1 }), 'fieldstone', { at: [-1.05, H + peak + 0.05, -0.25] });
   if (s.snowy) put(lump(0.32, [1, 0.45, 1], 3, 0.1, 3), 'snow', { at: [-1.05, H + peak + 0.70, -0.25] });
-  // окна: светятся сами, переплёт и рама поверх
+  // the windows glow by themselves, muntins and a frame on top
   const pane = (x, y, z, w, h, turn = 0) => {
     const place = (dx, dy, dz) => turn ? [x + dz, y + dy, z - dx] : [x + dx, y + dy, z + dz], rot = [0, turn, 0];
     put(new THREE.PlaneGeometry(w, h), 'light', { at: place(0, 0, 0.115), rot, tint: '#ffa64d', glow: 2.6 });
@@ -225,7 +225,7 @@ function cabin(kit, s) {
   put(block(1.1, 0.10, 0.6, { round: 0.03 }), 'greyWood', { at: [0.06, 0.05, D / 2 + 0.40] });
 }
 
-/** Штакетник поперёк двора, в середине — проход для тропинки. */
+/** A picket fence across the yard, with a gap for the path in the middle. */
 function fence(kit, s) {
   const r = makeRandom(77), z = -8.7, gate = lane(z), caps = [];
   const board = new THREE.Shape([[-0.036, 0], [0.036, 0], [0.036, 0.80], [0, 0.87], [-0.036, 0.80]].map((p) => new THREE.Vector2(...p)));
@@ -250,9 +250,9 @@ function fence(kit, s) {
   if (caps.length) kit.add(join(caps), 'snow');
 }
 
-// ---------------------------------------------------------------- ближний план
+// ---------------------------------------------------------------- the foreground
 
-/** Большое дерево справа: зимой голое и в снегу, весной в цвету, летом зелёное, осенью рыжее. */
+/** The big tree on the right: bare and snowy in winter, blooming in spring, green in summer, orange in autumn. */
 function bigTree(kit, s) {
   const r = makeRandom(9), [tx, tz] = TREE, wood = [], snow = [], tips = [], up = new THREE.Vector3(0, 1, 0);
   const grow = (from, dir, long, rad, level) => {
@@ -278,7 +278,7 @@ function bigTree(kit, s) {
   grow(new THREE.Vector3(tx, y0 - 0.1, tz), new THREE.Vector3(-0.10, 1, 0), 2.05, 0.150, 0);
   kit.add(join(wood), 'bark', { tint: '#e8dccf', sway: 0.12 });
   if (snow.length) kit.add(join(snow), 'snow', { sway: 0.12 });
-  // корни
+  // the roots
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; kit.add(loft([[tx, y0 + 0.16, tz], [tx + Math.cos(a) * 0.17, y0 + 0.06, tz + Math.sin(a) * 0.17], [tx + Math.cos(a) * 0.36, y0 - 0.05, tz + Math.sin(a) * 0.36]], (t) => 0.085 * (1 - 0.7 * t), { around: 12, step: 0.03, bark: 0.012, seed: i }), 'bark', { tint: '#e8dccf' }); }
 
   const crown = { spring: { size: 0.040, slim: 0.95, each: 150, colors: ['#ffe3ea', '#ffd0dc', '#fff4f6', '#f6b8ca', '#b9d487'] }, summer: { size: 0.085, slim: 0.6, each: 70, colors: ['#6f9f42', '#5b8a38', '#86b152', '#4c7a34'] }, autumn: { size: 0.080, slim: 0.7, each: 48, colors: ['#e08a2c', '#c9541f', '#ecb03f', '#b23c1d', '#d86f22'] } }[s.season];
@@ -291,11 +291,11 @@ function bigTree(kit, s) {
     }
     kit.add(leaves(r, list, crown.size, { slim: crown.slim }), 'leaf', { tint, sway: 0.7 });
   });
-  // что уже облетело под дерево
+  // what has already fallen under the tree
   fallen(kit, s, crown, s.season === 'autumn' ? 5200 : s.season === 'spring' ? 2600 : 0);
 }
 
-/** Опавшие листья или лепестки: под деревом гуще. */
+/** Fallen leaves or petals: denser under the tree. */
 function fallen(kit, s, crown, count) {
   const r = makeRandom(41);
   crown.colors.forEach((tint) => {
@@ -309,13 +309,13 @@ function fallen(kit, s, crown, count) {
   });
 }
 
-/** Старый уличный фонарь. */
+/** An old street lamp. */
 function lamp(kit, s) {
   const [x, z] = LAMP, y = ground(x, z), iron = (g, opt) => kit.add(g, 'iron', { tint: '#e9f0f2', ...opt });
   iron(lathe([[0, 0], [0.115, 0], [0.115, 0.05], [0.085, 0.07], [0.075, 0.24], [0.050, 0.30], [0.036, 0.36], [0.030, 0.95], [0.040, 0.98], [0.030, 1.02], [0.024, 1.82], [0.040, 1.86], [0.024, 1.90], [0.030, 1.95], [0.075, 1.98], [0, 1.99]], 28), { at: [x, y, z] });
   iron(loft([[x - 0.17, y + 1.74, z], [x, y + 1.76, z], [x + 0.17, y + 1.74, z]], 0.010, { around: 10 }));
   for (const a of [-1, 1]) iron(blob(0.020, { detail: 3 }), { at: [x + a * 0.18, y + 1.735, z] });
-  // стеклянная часть расширяется вверх, сверху крышка с шариком
+  // the glass part widens towards the top, with a lid and a small ball above it
   const low = y + 1.99, high = y + 2.27, r0 = 0.070, r1 = 0.115;
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * 6.283 + 0.3, b = a + 6.283 / 6, p = (t, rad, h) => [x + Math.cos(t) * rad, h, z + Math.sin(t) * rad];
@@ -357,10 +357,10 @@ function bench(kit, s) {
   }
 }
 
-// ---------------------------------------------------------------- приметы времени года
+// ---------------------------------------------------------------- signs of the season
 
 function snowman(yard, s) {
-  // собираем в натуральную величину, потом уменьшаем и ставим на место
+  // build it at full size, then scale it down and put it in place
   const px = 0.92, pz = -4.25, k = 0.86, home = new THREE.Matrix4().makeScale(k, k, k).setPosition(px, s.top(px, pz) - 0.03, pz);
   const kit = { add: (g, material, { at = [0, 0, 0], rot = [0, 0, 0], ...rest } = {}) => yard.add(g, material, { matrix: home.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1))), ...rest }) };
   const x = 0, z = 0, y = 0, ball = (r, h, seed) => kit.add(lump(r, [1, 0.95, 1], seed, 0.07, 5), 'snow', { at: [x, y + h, z] });
@@ -395,7 +395,7 @@ function springThings(kit, s) {
     flower(kit, r, x, z, r.range(0.20, 0.31), tulip, r.pick(colors));
     for (const a of [-1, 1]) kit.add(leaves(r, [[0, 0, 0]], 0.17, { slim: 0.22 }), 'leaf', { at: [x + a * 0.02, ground(x, z) + 0.08, z], rot: [0, 0, 0], scale: [0.8, 1, 0.8], tint: '#7fb04e', sway: 0.3 });
   }
-  // скворечник на стволе
+  // a birdhouse on the trunk
   const spot = s.trunk[2].clone().lerp(s.trunk[3], 0.45), tx = spot.x + 0.05, y = spot.y, front = spot.z + 0.185, home = '#e9d2ad';
   kit.add(block(0.17, 0.22, 0.13, { round: 0.006 }), 'cutWood', { at: [tx - 0.05, y, front], tint: home });
   kit.add(block(0.22, 0.020, 0.21, { round: 0.004 }), 'plank', { at: [tx - 0.05, y + 0.122, front + 0.02], rot: [0.18, 0, 0], tint: '#c75b3d' });
@@ -413,7 +413,7 @@ function summerThings(kit, s) {
     else if (kind < 0.8) flower(kit, r, x, z, r.range(0.22, 0.34), poppy, '#ef3a2d');
     else flower(kit, r, x, z, r.range(0.20, 0.30), join([0, 1, 2, 3, 4, 5].map((k) => blob(0.0085, { detail: 1, squash: [1, 1.2, 1] }).translate(0.004 * Math.sin(k * 2.4), k * 0.014 - 0.04, 0.004 * Math.cos(k * 2.4)))), '#9b83e0');
   }
-  // гирлянда лампочек от фонаря к дереву и дальше
+  // a string of light bulbs from the lamp to the tree and beyond
   const [lx, lz] = LAMP, a = [lx, ground(lx, lz) + 1.92, lz], b = [TREE[0] - 0.12, ground(...TREE) + 2.35, TREE[1] + 0.12], pts = [];
   for (let i = 0; i <= 22; i++) { const t = i / 22; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.42 * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]); }
   kit.add(loft(pts, 0.0055, { around: 5, step: 0.05 }), 'iron');
@@ -438,7 +438,7 @@ function autumnThings(kit, s) {
     kit.add(g, 'glaze', { at: [x, y + size * 0.62, z], rot: [r.range(-0.1, 0.1), r.next() * 6, r.range(-0.12, 0.12)], tint });
     kit.add(loft([[x, y + size * 1.10, z], [x + size * 0.08, y + size * 1.34, z], [x + size * 0.26, y + size * 1.48, z]], (t) => size * (0.13 - 0.05 * t), { around: 8, step: 0.01 }), 'greyWood', { tint: '#a7a45e' });
     if (!face) return;
-    // глаза, нос и улыбка: светятся изнутри
+    // the eyes, the nose and the smile glow from the inside
     const cut = (list) => kit.add(new THREE.ShapeGeometry(new THREE.Shape(list.map((q) => new THREE.Vector2(q[0] * size, q[1] * size)))), 'light', { at: [x, y + size * 0.62, z + size * 1.012], tint: '#ffb03a', glow: 3.0 });
     cut([[-0.46, 0.14], [-0.16, 0.14], [-0.31, 0.40]]); cut([[0.16, 0.14], [0.46, 0.14], [0.31, 0.40]]); cut([[-0.07, 0.00], [0.07, 0.00], [0, 0.12]]);
     cut([[-0.52, -0.10], [-0.36, -0.16], [-0.26, -0.10], [-0.12, -0.20], [0.0, -0.13], [0.12, -0.20], [0.26, -0.10], [0.36, -0.16], [0.52, -0.10], [0.30, -0.34], [0, -0.40], [-0.30, -0.34]]);
@@ -446,7 +446,7 @@ function autumnThings(kit, s) {
   };
   pumpkin(0.66, -4.9, 0.200, '#e8761f', true); pumpkin(0.98, -5.15, 0.145, '#f0953a'); pumpkin(0.42, -5.15, 0.115, '#d9641c'); pumpkin(0.86, -4.72, 0.080, '#f2b04a');
   pumpkin(-1.10, -5.5, 0.125, '#e07a26');
-  // куча листьев и грабли
+  // a pile of leaves and a rake
   const heap = [];
   for (let i = 0; i < 1500; i++) { const a = r.next() * 6.28, d = Math.sqrt(r.next()) * 0.50, x = 1.35 + Math.cos(a) * d, z = -5.75 + Math.sin(a) * d * 0.8; heap.push([x, ground(x, z) + 0.30 * (1 - (d / 0.52) ** 2) * r.range(0.75, 1.08), z]); }
   ['#d9742a', '#c04c1d', '#e8a93c'].forEach((tint, k) => kit.add(leaves(r, heap.filter((_, i) => i % 3 === k), 0.085, { flat: 0.5, slim: 0.7 }), 'leaf', { tint }));
@@ -455,14 +455,14 @@ function autumnThings(kit, s) {
   for (let i = 0; i < 9; i++) kit.add(loft([[x - 0.14, y + 0.09, z + 0.17], [x - 0.14 + (i - 4) * 0.032, y + 0.005, z + 0.24], [x - 0.14 + (i - 4) * 0.036, y - 0.005, z + 0.30]], 0.0032, { around: 5, step: 0.03 }), 'iron');
 }
 
-// ---------------------------------------------------------------- за самым стеклом
+// ---------------------------------------------------------------- right behind the glass
 
-/** Наружный подоконник: зимой на нём снег, в остальное время — ящик с цветами. */
+/** The outer sill: snow lies on it in winter, a box of flowers stands on it the rest of the time. */
 function sill(kit, s) {
   const r = makeRandom(15), low = VIEW.center[1] - GLASS.height / 2;
   if (s.snowy) {
     kit.add(block(1.0, 0.14, 0.17, { round: 0.045, rough: 0.026, freq: 4.2, step: 0.012, seed: 2 }), 'snow', { at: [0, low - 0.042, -0.105] });
-    // снежные валики на перекладинах переплёта
+    // little rolls of snow on the bars of the muntins
     for (let k = 1; k < GLASS.rows; k++) for (let c = 0; c < GLASS.columns; c++) {
       const y = low + GLASS.height * k / GLASS.rows + 0.010, x = -GLASS.width / 2 + GLASS.width * (c + 0.5) / GLASS.columns, w = GLASS.width / GLASS.columns / 2;
       kit.add(loft([[x - w, y - 0.004, -0.016], [x - w * 0.4, y + 0.004, -0.016], [x + w * 0.3, y + 0.001, -0.016], [x + w, y + 0.005, -0.016]], 0.0105, { around: 16, step: 0.006, flat: 1.0, rough: 0.004, seed: k * 3 + c }), 'snow');
@@ -477,7 +477,7 @@ function sill(kit, s) {
   for (let i = 0; i < 26; i++) {
     const x = r.range(-0.34, 0.34), z = -0.115 + r.range(-0.05, 0.05), h = r.range(...plants.tall), tint = r.pick(plants.heads), lean = r.range(-0.012, 0.012);
     kit.add(loft([[x, low, z], [x + lean * 0.4, low + h * 0.6, z], [x + lean, low + h, z]], 0.0011, { around: 5, step: 0.02 }), 'leaf', { tint: plants.green, sway: 0.1 });
-    // соцветие: шапочка из лепестков
+    // a flower head: a cap of petals
     const list = []; for (let k = 0; k < 16; k++) { const a = r.next() * 6.28, d = Math.sqrt(r.next()) * 0.013; list.push([x + lean + Math.cos(a) * d, low + 0.004 + h + r.range(-0.004, 0.007), z + Math.sin(a) * d]); }
     kit.add(leaves(r, list, 0.0125, { slim: 0.95 }), 'leaf', { tint, sway: 0.1 });
   }

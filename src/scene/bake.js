@@ -1,13 +1,13 @@
-// Просчёт света в комнате: готовит данные для шейдера и гоняет его проход за проходом.
+// Computing the light in the room: prepares the data for the shader and runs it pass after pass.
 //
-// Порядок работы:
-//   setScene(kit)   — складываем все детали темы в один список треугольников и строим
-//                     дерево поиска (BVH), чтобы луч не проверял каждый треугольник;
-//   start(размеры)  — заказываем новую картинку: пять слоёв (что в них — см. начало bake.glsl.js);
-//   work(плиток)    — каждый кадр считаем понемногу. Сначала черновик в треть размера: он готов
-//                     за долю секунды, чуть размытый, зато без шума. Потом чистовик плитка за
-//                     плиткой, чтобы пламя не дёргалось. Пока чистовик шумит, compose.js
-//                     подмешивает к нему черновик (сколько — говорит soft).
+// How it goes:
+//   setScene(kit)   — put all the parts of the theme into one list of triangles and build
+//                     a search tree (BVH), so that a ray does not have to check every triangle;
+//   start(size)     — order a new picture: five layers (what is in them: see the top of bake.glsl.js);
+//   work(tiles)     — compute a little every frame. First a draft at a third of the size: it is ready
+//                     in a fraction of a second, slightly blurry but free of noise. Then the final picture, tile
+//                     by tile, so that the flames do not stutter. While the final one is noisy, compose.js
+//                     mixes the draft into it (how much: see soft).
 
 import * as THREE from 'three';
 import { MeshBVH, SAH } from 'three-mesh-bvh';
@@ -17,10 +17,10 @@ import { materialIndex, materialTexels } from './materials.js';
 import { makeRandom } from './kit.js';
 
 const LAYERS = 5;
-const TILE = 192;            // сторона плитки в пикселях
-const ENOUGH = 80;           // проходов на чистовик: дальше разницы глазом не видно
+const TILE = 192;            // side of a tile in pixels
+const ENOUGH = 80;           // passes for the final picture: beyond this the eye sees no difference
 const DRAFT = { shrink: 3, passes: 24, perFrame: 4 };
-const WIDTH = 2048;          // ширина текстур-таблиц; в шейдере на неё рассчитан texel()
+const WIDTH = 2048;          // width of the table textures; texel() in the shader relies on it
 
 const TABLES = ['uNodes', 'uTriangles', 'uNormals', 'uLocal', 'uParts', 'uLights'];
 
@@ -34,7 +34,7 @@ function table(data, itemsPerTexel = 4) {
   return t;
 }
 
-/** Кубик случайных чисел: из него шейдер делает все узоры — камень, дерево, трещины. */
+/** A cube of random numbers: the shader makes all its patterns out of it: stone, wood, cracks. */
 export function noiseVolume() {
   const n = 64, r = makeRandom(12345), data = new Uint16Array(n * n * n);
   for (let i = 0; i < data.length; i++) data[i] = THREE.DataUtils.toHalfFloat(r.next());
@@ -46,7 +46,7 @@ export function noiseVolume() {
   return t;
 }
 
-/** Переложить дерево three-mesh-bvh в наш вид: узел знает коробки обоих детей сразу. */
+/** Repack the three-mesh-bvh tree our way: a node knows the boxes of both children at once. */
 function packTree(bvh) {
   const flat = [];
   bvh.traverse((depth, leaf, box, offset, count) => { flat.push({ leaf, box: Array.from(box), offset, count }); });
@@ -75,7 +75,7 @@ export class Room {
     this.material = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3, vertexShader: fullscreenVertex, fragmentShader: bakeFragment,
       depthTest: false, depthWrite: false, transparent: true,
-      // новый проход подмешивается к накопленному: вес 1/номер прохода даёт ровное среднее
+      // a new pass is mixed into what has been collected: a weight of 1/pass number gives an even average
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
       blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
       uniforms: {
@@ -87,22 +87,22 @@ export class Room {
       },
     });
     this.quad = new FullScreenQuad(this.material);
-    // шейдер большой, на Windows может собираться долго: ждём в фоне, чтобы страница не зависла
+    // the shader is large and may take long to compile on Windows: wait in the background so that the page does not freeze
     this.compiled = false;
     renderer.compileAsync(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material), new THREE.Camera())
       .then(() => { this.compiled = true; });
-    this.target = this.draft = this.next = null;   // чистовик, черновик и заказанная картинка
+    this.target = this.draft = this.next = null;   // the final picture, the draft and the ordered picture
     this.samples = 0;
     this.enough = ENOUGH;
   }
 
-  /** kit — SceneKit с деталями; mood — свет темы: { planes, fire, sky, bounce, window }, для двора ещё planeSoft и glowLayer. */
+  /** kit: a SceneKit with the parts; mood: the light of the theme { planes, fire, sky, bounce, window }, plus planeSoft and glowLayer for the yard. */
   setScene(kit, mood) {
     const u = this.material.uniforms, m = kit.merge(materialIndex);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
     g.setIndex(new THREE.BufferAttribute(m.index.slice(), 1));
-    // indirect: дерево не переставляет наш index, а даёт список номеров треугольников
+    // indirect: the tree does not reorder our index, it gives a list of triangle numbers
     const bvh = new MeshBVH(g, { strategy: SAH, targetLeafSize: 3, maxDepth: 40, indirect: true });
     const order = i => bvh.resolveTriangleIndex(i), n = m.triangles;
 
@@ -113,7 +113,7 @@ export class Room {
       for (let k = 0; k < 3; k++) {
         const v = m.index[t * 3 + k], o = i * 12 + k * 4;
         for (let c = 0; c < 3; c++) {
-          tri[o + c] = m.position[v * 3 + c] - (k ? m.position[a * 3 + c] : 0); // вершина и два ребра
+          tri[o + c] = m.position[v * 3 + c] - (k ? m.position[a * 3 + c] : 0); // a vertex and two edges
           nor[o + c] = m.normal[v * 3 + c];
         }
         for (let c = 0; c < 4; c++) loc[o + c] = m.local[v * 4 + c];
@@ -138,13 +138,13 @@ export class Room {
     this.triangles = n;
   }
 
-  /** Заказать картинку: другая тема или другой размер окна. Старая видна, пока не готов новый черновик. */
+  /** Order a picture: another theme or another window size. The old one stays visible until the new draft is ready. */
   start(width, height, view) {
     this.next?.draft.dispose();
     this.next = { width, height, view, passes: 0, draft: layers(Math.ceil(width / DRAFT.shrink), Math.ceil(height / DRAFT.shrink)) };
   }
 
-  /** Посчитать порцию: tiles — сколько плиток чистовика. Вернёт true, когда пора показывать новую картинку. */
+  /** Compute a portion: tiles is how many tiles of the final picture. Returns true when it is time to show a new picture. */
   work(tiles) {
     if (!this.compiled) return false;
     const { next } = this;
@@ -164,8 +164,8 @@ export class Room {
       this.#pass(this.target, this.samples, (this.tile % columns) * TILE, Math.floor(this.tile / columns) * TILE, TILE);
       if (++this.tile === columns * rows) { this.tile = 0; this.samples++; }
     }
-    // готово: таблицы сцены занимают на видеокарте под сотню мегабайт, а понадобятся только
-    // при новом размере окна — three.js загрузит их обратно сам
+    // done: the scene tables take up to a hundred megabytes of graphics memory and will only be needed
+    // for a new window size, then three.js uploads them again by itself
     if (this.samples >= this.enough) for (const k of TABLES) this.material.uniforms[k].value.dispose();
     return false;
   }
@@ -177,7 +177,7 @@ export class Room {
     u.uView.value.set(...view.center, ...view.half);
   }
 
-  /** Один проход по квадрату size×size с углом x, y. number — который это проход по счёту. */
+  /** One pass over a size×size square with its corner at x, y. number: which pass this is. */
   #pass(target, number, x, y, size) {
     this.material.uniforms.uSample.value = number;
     this.material.blendAlpha = 1 / (number + 1);
@@ -188,23 +188,23 @@ export class Room {
     this.renderer.setRenderTarget(null);
   }
 
-  /** Готова ли картинка полностью. */
+  /** Is the picture completely finished. */
   get done() { return !this.next && this.samples >= this.enough; }
 
-  /** Отдать память видеокарты. */
+  /** Give the graphics memory back. */
   dispose() {
     this.target?.dispose(); this.draft?.dispose(); this.next?.draft.dispose(); this.material.dispose();
     for (const k of TABLES) this.material.uniforms[k].value?.dispose();
   }
 
-  /** Какую долю черновика подмешивать: 1 — чистовика ещё нет, 0 — он уже хорош сам по себе. */
+  /** How much of the draft to mix in: 1 means there is no final picture yet, 0 means it is good on its own. */
   get soft() {
     const n = this.samples;
     return n < 1 ? 1 : 8 / (8 + n) * Math.max(0, Math.min(1, 2 - 2 * n / this.enough));
   }
 }
 
-/** Пять слоёв света одним махом: шейдер пишет во все сразу. */
+/** Five layers of light in one go: the shader writes into all of them at once. */
 function layers(width, height) {
   return new THREE.WebGLRenderTarget(width, height, {
     count: LAYERS, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false,

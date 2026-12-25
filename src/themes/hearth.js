@@ -1,16 +1,16 @@
-// Общее для всех трёх каминов: топка, поленья, угли и места, откуда бьёт пламя.
-// Темы отличаются тем, что вокруг.
+// Shared by all three fireplaces: the firebox, the logs, the embers and the places the flames come from.
+// The themes differ in what is around it.
 
 import { block, blob, brickRows, loft, stone, noise } from '../scene/kit.js';
 import * as THREE from 'three';
 
-/** Область, в которой живёт пламя: ширина и высота в метрах. */
+/** The area where the flames live: width and height in meters. */
 export const FLAME_SIZE = [1.2, 1.2];
 
-/** Глубина трёх слоёв пламени: за поленьями, между ними, перед ними. */
+/** Depth of the three flame layers: behind the logs, between them, in front of them. */
 export const PLANES = [-0.37, -0.215, -0.075];
 
-/** Четыре источника света от огня: лево, середина, право и угли. */
+/** The four light sources of the fire: left, middle, right and the embers. */
 export const FIRE_LIGHTS = [
   { at: [-0.23, 0.27, -0.03], r: [0.13, 0.17, 0.13], power: 0.5 },
   { at: [0.0, 0.36, -0.03], r: [0.15, 0.23, 0.13], power: 0.75 },
@@ -18,7 +18,7 @@ export const FIRE_LIGHTS = [
   { at: [0.0, 0.06, -0.08], r: [0.34, 0.03, 0.12], power: 0.4 },
 ];
 
-/** Очаги пламени: layer — слой, x и y — место, rx и ry — размер, power — сила. */
+/** Burners: layer is the flame layer, x and y the place, rx and ry the size, power the strength. */
 export const BURNERS = [
   { layer: 0, x: -0.29, y: 0.20, rx: 0.08, ry: 0.05, power: 0.8 },
   { layer: 0, x: -0.11, y: 0.23, rx: 0.10, ry: 0.06, power: 1.05 },
@@ -35,10 +35,10 @@ export const BURNERS = [
   { layer: 2, x: 0.29, y: 0.07, rx: 0.045, ry: 0.035, power: 0.5 },
 ];
 
-/** Копоть: чем выше и глубже в топке, тем чернее. */
+/** Soot: the higher and deeper in the firebox, the blacker. */
 const soot = (v) => Math.min(0.97, 0.76 + 0.20 * Math.min(1, Math.max(0, v.y / 0.5)) + 0.16 * noise(v.x * 6, v.y * 6, v.z * 6));
 
-/** Кирпичная стенка топки: ставим её от точки a до точки b (вид сверху, x и z). */
+/** A brick wall of the firebox: it goes from point a to point b (seen from above, x and z). */
 function wall(kit, a, b, height) {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const m = new THREE.Matrix4().makeRotationY(-Math.atan2(b[1] - a[1], b[0] - a[0])).setPosition(a[0], 0, a[1]);
@@ -53,7 +53,7 @@ function wall(kit, a, b, height) {
   kit.add(back, 'mortarDark', { matrix: m, heat: soot });
 }
 
-/** Топка: width и height — размер проёма, depth — глубина. */
+/** The firebox: width and height are the size of the opening, depth is how deep it is. */
 export function firebox(kit, { width, height, depth = 0.52, front = -0.12 }) {
   const w = width / 2 + 0.015, b = w * 0.78, top = height + 0.35;
   wall(kit, [-b, -depth], [b, -depth], top);
@@ -61,7 +61,7 @@ export function firebox(kit, { width, height, depth = 0.52, front = -0.12 }) {
   wall(kit, [b, -depth], [w, front], top);
   kit.add(block(width + 0.1, 0.02, depth + 0.02), 'mortarDark', { at: [0, top, -depth / 2 - 0.04], heat: 1 });
 
-  // зола: неровный холмик, в середине ещё горячий
+  // ash: an uneven mound, still hot in the middle
   const ash = new THREE.PlaneGeometry(width + 0.06, depth + 0.02, 90, 46);
   ash.rotateX(-Math.PI / 2); ash.translate(0, 0, -depth / 2);
   const p = ash.attributes.position;
@@ -73,10 +73,10 @@ export function firebox(kit, { width, height, depth = 0.52, front = -0.12 }) {
   kit.add(ash, 'ash', { heat: (v) => 0.75 * Math.exp(-(v.x * v.x) / 0.08 - (v.z + 0.22) ** 2 / 0.02) });
 }
 
-/** Поленья на железных козлах и россыпь углей под ними. */
+/** Logs on iron andirons and a scatter of embers under them. */
 export function logs(kit) {
   const r = kit.random;
-  // [откуда, куда, толщина, накал, материал]
+  // [from, to, thickness, heat, material]
   const list = [
     [[-0.41, 0.125, -0.335], [0.39, 0.140, -0.305], 0.076, 0.75, 'charred'],
     [[-0.38, 0.110, -0.125], [0.41, 0.100, -0.140], 0.060, 0.80, 'charred'],
@@ -87,7 +87,7 @@ export function logs(kit) {
   list.forEach(([a, b, radius, heat, material], i) => {
     const mid = a.map((v, k) => (v + b[k]) / 2 + r.range(-0.012, 0.012));
     const g = loft([a, mid, b], (t) => radius * (1 + 0.10 * noise(t * 3, i * 5.3, 1)), { around: 36, step: 0.011, bark: radius * 0.10, seed: i * 3.7 + 1 });
-    // жарче всего снизу и ближе к середине огня
+    // it is hottest at the bottom and closer to the middle of the fire
     kit.add(g, material, { heat: (v) => heat * Math.exp(-(v.x * v.x) / 0.13) * (0.45 + 0.75 * Math.max(0, 1 - (v.y - 0.02) / 0.2)) });
   });
 

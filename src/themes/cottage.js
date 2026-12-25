@@ -1,5 +1,5 @@
-// Загородный дом — камин по умолчанию.
-// Дикий камень, дубовая балка вместо полки, стены из досок, за окном зимний вечер.
+// The cottage: the default fireplace.
+// Rough stone, an oak beam for a mantel, plank walls, a winter evening outside the window.
 
 import * as THREE from 'three';
 import { opening, outset, hole, rubble, stone, block, loft, lathe, blob, needles, fibres, fur, join } from '../scene/kit.js';
@@ -7,14 +7,14 @@ import { firebox, logs } from './hearth.js';
 import { arch, mortarWall, planks, shelfBooks, candle, picture, floorBoards, yardWindow, curtain, curtainRod, geranium } from './props.js';
 
 const DOOR = { width: 1.12, height: 0.80, rise: 0.13, top: 'arch' };
-const FLOOR = -0.09;   // пол ниже пода топки: очаг стоит на каменной плите
-const SHELF = 1.27;    // верх каминной полки
+const FLOOR = -0.09;   // the floor is lower than the floor of the firebox: the hearth stands on a stone slab
+const SHELF = 1.27;    // top of the mantel
 
-const WINDOW = [-1.47, 1.12, -0.16];   // середина стекла
+const WINDOW = [-1.47, 1.12, -0.16];   // center of the glass
 
 export default {
   label: 'Cottage',
-  window: true,            // в этой комнате есть окно: меню покажет погоду и время года
+  window: true,            // this room has a window: the menu will show the weather and the season
   view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.08, minWidth: 1.25 },
   light: { sky: [0.050, 0.060, 0.085], bounce: [0.085, 0.080, 0.075], window: [0.35, 0.55, 0.95], still: 1, exposure: 1.2 },
 
@@ -23,7 +23,7 @@ export default {
     firebox(kit, DOOR);
     logs(kit);
 
-    // --- каменная труба: ячейки неправильной формы, подрезанные по краю арки
+    // --- the stone chimney: irregular cells trimmed along the edge of the arch
     const edge = hole(outset(line, 0.165));
     for (const cell of rubble({ x0: -1.05, x1: 1.05, y0: FLOOR, y1: 2.0, count: 232, gap: 0.013, random: r, keepOut: edge })) {
       const poly = edge.trim(cell, 0.006);
@@ -34,28 +34,28 @@ export default {
     arch(kit, line, { thickness: 0.17, piece: 0.135, depth: 0.16, material: 'fieldstone', tints: ['#efe0cb', '#e3d3bd', '#dcd6cf', '#ead9c4'], out: 0.035 });
     mortarWall(kit, { x0: -1.045, x1: 1.045, y0: FLOOR, y1: 2.0, z: -0.022, line: outset(line, 0.08) });
 
-    // --- балка-полка на двух кронштейнах
+    // --- the mantel beam on two brackets
     kit.add(block(2.14, 0.145, 0.27, { round: 0.016, rough: 0.010, freq: 5, step: 0.035, seed: 3 }), 'oak', { at: [0, SHELF - 0.0725, 0.115], seed: 11 });
     for (const x of [-0.93, 0.93]) {
       kit.add(block(0.11, 0.17, 0.15, { round: 0.02, rough: 0.006, step: 0.03, seed: x }), 'oak', { at: [x, SHELF - 0.145 - 0.085, 0.07], tint: '#d8c4ae' });
     }
 
-    // --- очаг из плит, пол, коврик
+    // --- a hearth of slabs, the floor, a mat
     let x = -1.30;
     for (const w of [0.46, 0.55, 0.62, 0.52, 0.45]) {
       kit.add(block(w - 0.012, 0.085, 0.47, { round: 0.012, rough: 0.005, freq: 7, step: 0.035, seed: x }), 'slab', { at: [x + w / 2, -0.0425, 0.185], tint: r.pick(['#ffffff', '#eee6dc', '#dfe2e6']) });
       x += w;
     }
-    kit.add(block(2.5, 0.075, 0.44, { round: 0.004 }), 'mortarDark', { at: [0, -0.046, 0.185] });   // раствор между плитами
+    kit.add(block(2.5, 0.075, 0.44, { round: 0.004 }), 'mortarDark', { at: [0, -0.046, 0.185] });   // mortar between the slabs
     floorBoards(kit, FLOOR);
     rug(kit, FLOOR);
 
-    // --- стены по бокам: горизонтальные доски
+    // --- the walls on the sides: horizontal boards
     planks(kit, { x0: -3.2, x1: -1.02, y0: FLOOR, y1: 2.0, z: -0.16, height: 0.165, hole: [WINDOW[0] - 0.30, WINDOW[0] + 0.30, WINDOW[1] - 0.49, WINDOW[1] + 0.49] });
     planks(kit, { x0: 1.02, x1: 3.2, y0: FLOOR, y1: 2.0, z: -0.16, height: 0.165 });
     windowCorner(kit, WINDOW);
 
-    // --- вещи на полке
+    // --- things on the mantel
     shelfBooks(kit, [-1.01, SHELF, 0.08]);
     picture(kit, [-0.02, SHELF, 0.055], 0.52, 0.35);
     lantern(kit, [-0.50, SHELF, 0.12]);
@@ -64,7 +64,7 @@ export default {
     candle(kit, [0.90, SHELF, 0.10], 0.034, 0.160);
     candle(kit, [0.99, SHELF, 0.15], 0.028, 0.070);
 
-    // --- у очага
+    // --- by the hearth
     firewood(kit, [-1.62, FLOOR, 0.0]);
     tools(kit, [1.36, FLOOR, 0.10]);
     kettle(kit, [0.86, 0, 0.22]);
@@ -77,7 +77,7 @@ export default {
   },
 };
 
-/** Окно в сад: клетчатые шторы, на подоконнике герань, яблоки и кружка. */
+/** The window to the garden: checked curtains; a geranium, apples and a mug on the sill. */
 function windowCorner(kit, [x, y, z]) {
   yardWindow(kit, WINDOW, { frame: 'plank', tint: '#e8d2b8', deep: 0.17 });
   const low = y - 0.49 + 0.006, top = y + 0.49 + 0.135;
@@ -90,13 +90,13 @@ function windowCorner(kit, [x, y, z]) {
   }
 }
 
-/** Полосатый коврик перед очагом: нам виден только его край. */
+/** A striped rug in front of the hearth: we only see its edge. */
 function rug(kit, y) {
   const colors = ['#5a1716', '#a8916c', '#5a1716', '#27343c', '#5a1716', '#a8916c', '#5a1716'];
   colors.forEach((tint, i) => kit.add(block(0.254, 0.012, 1.1, { round: 0.004 }), 'cloth', { at: [-0.75 + i * 0.25, y + 0.006, 1.03], rot: [0, 0, 0], tint }));
 }
 
-/** Поленница: торцами к нам, часть поленьев расколота. */
+/** The woodpile: ends towards us, some of the logs are split. */
 function firewood(kit, [x, y, z]) {
   const r = kit.random, rows = [[0, 0.062, 4], [0.055, 0.170, 3], [0, 0.275, 4], [0.05, 0.38, 3], [0.03, 0.48, 3]];
   for (const [shift, h, n] of rows) {
@@ -116,7 +116,7 @@ function firewood(kit, [x, y, z]) {
   kit.add(block(0.50, 0.012, 0.02, { round: 0.004 }), 'iron', { at: [x + 0.165, y + 0.008, z + 0.27] });
 }
 
-/** Стойка с кочергой, совком и щёткой. */
+/** A stand with a poker, a shovel and a brush. */
 function tools(kit, [x, y, z]) {
   kit.add(lathe([[0, 0], [0.095, 0], [0.095, 0.010], [0.07, 0.018], [0.012, 0.024], [0, 0.024]]), 'iron', { at: [x, y, z] });
   kit.add(loft([[x, y + 0.02, z], [x, y + 0.66, z]], 0.007, { around: 14 }), 'iron');
@@ -135,7 +135,7 @@ function tools(kit, [x, y, z]) {
   kit.add(needles(bristles, { perMeter: 2600, length: 0.075, width: 0.0014, lean: 3.4, random: kit.random }), 'needle', { tint: '#ffb27a' });
 }
 
-/** Медный чайник: греется у огня и хорошо его отражает. */
+/** A copper kettle: it warms by the fire and reflects it well. */
 function kettle(kit, [x, y, z]) {
   kit.add(lathe([[0, 0], [0.074, 0], [0.090, 0.012], [0.098, 0.040], [0.094, 0.070], [0.076, 0.098], [0.050, 0.112], [0.046, 0.116], [0.046, 0.121], [0.030, 0.131], [0.008, 0.135], [0, 0.135]], 56), 'copper', { at: [x, y, z] });
   kit.add(blob(0.011, { detail: 3 }), 'brass', { at: [x, y + 0.146, z] });
@@ -144,7 +144,7 @@ function kettle(kit, [x, y, z]) {
   kit.add(loft([[x + 0.040, y + 0.221, z], [x, y + 0.229, z], [x - 0.040, y + 0.221, z]], 0.012, { around: 16, step: 0.008 }), 'darkOak');
 }
 
-/** Фонарь со свечой внутри. */
+/** A lantern with a candle inside. */
 function lantern(kit, [x, y, z]) {
   const w = 0.075, h = 0.185;
   kit.add(block(w * 2 + 0.03, 0.014, w * 2 + 0.03, { round: 0.004 }), 'iron', { at: [x, y + 0.007, z] });
@@ -156,7 +156,7 @@ function lantern(kit, [x, y, z]) {
   candle(kit, [x, y + 0.014, z], 0.030, 0.070);
 }
 
-/** Глиняная ваза с сухими ветками и ягодами. */
+/** A clay vase with dry branches and berries. */
 function vase(kit, [x, y, z]) {
   const r = kit.random;
   kit.add(lathe([[0, 0], [0.040, 0], [0.058, 0.030], [0.066, 0.070], [0.056, 0.112], [0.032, 0.142], [0.028, 0.158], [0.036, 0.172], [0.030, 0.172], [0.022, 0.158]], 48), 'glaze', { at: [x, y, z], tint: '#3f5d63' });
@@ -171,7 +171,7 @@ function vase(kit, [x, y, z]) {
   }
 }
 
-/** Плетёная корзина с клубками шерсти. */
+/** A wicker basket with balls of yarn. */
 function basket(kit, [x, y, z]) {
   for (let i = 0; i < 9; i++) {
     const h = 0.018 + i * 0.024, rad = 0.135 + 0.028 * Math.sin(i / 9 * 2.2), pts = [];
@@ -182,7 +182,7 @@ function basket(kit, [x, y, z]) {
     kit.add(blob(rad, { detail: 4 }), 'cloth', { at: [x + dx, y + dy, z + dz], tint, rot: [0.5, 0.4, dx * 9] });
 }
 
-/** Полочка на правой стене: кружки, горшок с плющом, под ней крючки с кружками и прихваткой. */
+/** A small shelf on the right wall: mugs, a pot of ivy, below it hooks with mugs and a potholder. */
 function wallShelf(kit, [x, y, z]) {
   const r = kit.random;
   kit.add(block(0.50, 0.024, 0.13, { round: 0.005, rough: 0.002, step: 0.05 }), 'oak', { at: [x, y, z + 0.065] });
@@ -193,7 +193,7 @@ function wallShelf(kit, [x, y, z]) {
   };
   mug(x - 0.18, y + 0.012, '#d9d2c4', 0.4); mug(x - 0.085, y + 0.012, '#8c2f26', -0.5);
   kit.add(lathe([[0, 0], [0.036, 0], [0.047, 0.075], [0.052, 0.076], [0.052, 0.090], [0.044, 0.090], [0.042, 0.078], [0, 0.076]], 36), 'matte', { at: [x + 0.10, y + 0.012, z + 0.066], tint: '#a4623f' });
-  // плющ: плети с листьями свешиваются с полки
+  // ivy: vines with leaves hang down from the shelf
   for (let i = 0; i < 13; i++) {
     const a = r.range(-1.5, 1.5), out = r.range(0.05, 0.10), drop = r.range(0.02, 0.30), sx = x + 0.10;
     const path = [[sx, y + 0.09, z + 0.066], [sx + Math.sin(a) * out * 0.7, y + 0.135, z + 0.075 + out * 0.2], [sx + Math.sin(a) * out * 1.3, y + 0.10 - drop * 0.4, z + 0.10 + out * 0.4], [sx + Math.sin(a) * out * 1.45 + r.range(-0.02, 0.02), y + 0.08 - drop, z + 0.125]];
@@ -205,7 +205,7 @@ function wallShelf(kit, [x, y, z]) {
       kit.add(new THREE.ShapeGeometry(leaf, 5), 'matte', { at: [p[0], p[1], p[2] + 0.004], rot: [r.range(-0.9, 0.5), r.range(-0.8, 0.8), r.range(1.6, 4.7)], scale: r.range(0.7, 1.15), tint: r.pick(['#5d7f3e', '#48692f', '#76934f']) });
     }
   }
-  // крючки
+  // the hooks
   for (let i = 0; i < 4; i++) {
     const hx = x - 0.20 + i * 0.12;
     kit.add(loft([[hx, y - 0.05, z + 0.002], [hx, y - 0.075, z + 0.030], [hx, y - 0.060, z + 0.045]], 0.0035, { around: 8, step: 0.005 }), 'brass');
@@ -213,7 +213,7 @@ function wallShelf(kit, [x, y, z]) {
   kit.add(block(0.52, 0.03, 0.014, { round: 0.004 }), 'oak', { at: [x, y - 0.052, z + 0.004] });
 }
 
-/** Настенные часы: без пяти двенадцать. */
+/** The wall clock: five minutes to twelve. */
 function clock(kit, [x, y, z]) {
   kit.add(new THREE.TorusGeometry(0.118, 0.013, 18, 72), 'brass', { at: [x, y, z + 0.012] });
   kit.add(new THREE.CircleGeometry(0.118, 60), 'matte', { at: [x, y, z + 0.006], tint: '#e9dfc9' });
@@ -226,7 +226,7 @@ function clock(kit, [x, y, z]) {
   kit.add(blob(0.006, { detail: 2 }), 'brass', { at: [x, y, z + 0.012] });
 }
 
-/** Коса чеснока под балкой. */
+/** A braid of garlic under the beam. */
 function garlic(kit, [x, y, z]) {
   const r = kit.random, head = [[0, 0], [0.009, 0.001], [0.020, 0.008], [0.0235, 0.017], [0.020, 0.028], [0.010, 0.037], [0.0045, 0.046], [0.0035, 0.060], [0, 0.061]];
   for (const s of [-1, 0, 1]) kit.add(loft(Array.from({ length: 14 }, (_, i) => [x + Math.sin(i * 1.4 + s * 2.1) * 0.007, y + 0.03 - i * 0.021, z + Math.cos(i * 1.4 + s * 2.1) * 0.006]), 0.0042, { around: 8, step: 0.006 }), 'matte', { tint: '#c9b07c' });
@@ -236,7 +236,7 @@ function garlic(kit, [x, y, z]) {
   }
 }
 
-/** Пучок лаванды, подвешенный вниз головками. */
+/** A bunch of lavender hanging upside down. */
 function herbs(kit, [x, y, z]) {
   const r = kit.random, stems = [], buds = [];
   for (let i = 0; i < 46; i++) {
@@ -250,11 +250,11 @@ function herbs(kit, [x, y, z]) {
   kit.add(loft([[x, y, z], [x, y + 0.055, z - 0.02]], 0.0014, { around: 6 }), 'matte', { tint: '#c9b48c' });
 }
 
-/** Рыжий кот спит клубком у огня, мордой к теплу. */
+/** A ginger cat sleeps curled up by the fire, its face to the warmth. */
 function cat(kit, [x, y, z]) {
   const r = kit.random, spine = [];
   for (let i = 0; i <= 10; i++) { const a = -0.55 + i / 10 * 4.0; spine.push([-Math.cos(a) * 0.098, 0.064 + 0.010 * Math.sin(a), -Math.sin(a) * 0.060]); }
-  spine.push([0.084, 0.056, 0.080]);                                     // шея уходит в голову
+  spine.push([0.084, 0.056, 0.080]);                                     // the neck runs into the head
   const body = loft(spine, [0.060, 0.074, 0.082, 0.084, 0.080, 0.070, 0.056, 0.040], { around: 40, step: 0.008, flat: 0.92 });
   const thigh = blob(0.066, { detail: 4, squash: [1.15, 0.92, 0.95] }).translate(-0.088, 0.058, 0.042);
   const head = blob(0.047, { detail: 4, squash: [1.08, 0.90, 0.96] }).translate(0.080, 0.056, 0.085);
@@ -266,7 +266,7 @@ function cat(kit, [x, y, z]) {
   const at = [x, y, z], under = (g, tint) => kit.add(g, 'matte', { at, tint });
   under(body, '#b9793f'); under(thigh, '#b9793f'); under(head, '#c4884c'); under(tail, '#b9793f'); under(ears, '#c08c62'); under(paw, '#d9c5a8'); under(cheeks, '#e3d3ba');
 
-  // шерсть: рыжая, поперёк спины тёмные полосы, мордочка и лапы белые
+  // the fur: ginger, dark stripes across the back, the muzzle and the paws are white
   const along = (p) => { const a = Math.atan2(-p.z, -p.x); return [-Math.sin(a) * -1, 0.05, Math.cos(a) * -1].map((v) => -v); };
   const band = (p) => Math.sin(Math.atan2(-p.z, -p.x) * 13 + p.y * 14 + Math.sin(p.y * 60) * 0.5) > 0.35;
   const hair = (shape, count, tint, opt) => kit.add(fur(shape, { count, random: r, flow: along, ...opt }), 'fur', { at, tint });
@@ -275,7 +275,7 @@ function cat(kit, [x, y, z]) {
   hair(thigh, 11000, coat, { only: (p) => !band(p) }); hair(thigh, 11000, dark, { only: band });
   const ring = (p) => Math.sin(p.x * 95 + p.z * 40) > 0.3;
   hair(tail, 7000, coat, { flow: () => [1, 0, 0.2], only: (p) => !ring(p) }); hair(tail, 7000, dark, { flow: () => [1, 0, 0.2], only: ring });
-  // на голове шерсть гладкая, от носа к затылку; на лбу буква «М», как у всех полосатых
+  // on the head the fur is smooth, from the nose to the back of the head; on the forehead a letter "M", like all tabbies have
   const back = (p) => [p.x - 0.086, p.y - 0.045, p.z - 0.150], brow = (p) => p.y > 0.066 && Math.sin((p.x - 0.080) * 330) > 0.25;
   hair(head, 9000, coat, { length: 0.009, flow: back, only: (p) => !brow(p) }); hair(head, 9000, dark, { length: 0.009, flow: back, only: brow });
   hair(ears, 3200, coat, { length: 0.007, flow: () => [0, 1, 0], lift: 0.2 });

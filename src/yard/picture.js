@@ -1,14 +1,14 @@
-// Как устроены картинки двора в assets/yard/: шесть плиток, три в ряд.
+// How the pictures of the yard in assets/yard/ are laid out: six tiles, three in a row.
 //
-//   warm — тёплый свет (фонарь, окна домика)     depth — глубина: 0 у окна, 1 вдали
-//   moon — свет луны                             sway  — насколько это качается на ветру
-//   sky  — рассеянный свет неба                  open  — небо (1) или что-то стоит (0)
+//   warm — warm light (the lamp, the windows of the cabin)     depth — depth: 0 at the window, 1 far away
+//   moon — moonlight                                           sway  — how much it sways in the wind
+//   sky  — diffuse light of the sky                            open  — sky (1) or something stands there (0)
 //
-// Свет хранится по отдельности, поэтому погода меняет его на ходу: в дождь луна гаснет, а
-// фонарь горит по-прежнему.
+// The light is kept in separate parts, so the weather changes it on the fly: in the rain the moon goes out while
+// the lamp keeps burning.
 
 export const TILE = [480, 784];
 export const TILES = ['warm', 'moon', 'sky', 'depth', 'sway', 'open'];
 
-/** Яркость, которая в файле становится белым цветом. */
+/** The brightness that becomes white in the file. */
 export const RANGE = { warm: 5, moon: 3, sky: 2 };

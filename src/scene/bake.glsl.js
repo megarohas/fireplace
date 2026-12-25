@@ -1,15 +1,15 @@
-// Шейдер, который просчитывает освещение комнаты.
+// The shader that computes the lighting of the room.
 //
-// Для каждого пикселя пускаем луч из камеры в сцену и смотрим, сколько света от огня
-// приходит в эту точку: напрямую и отразившись от соседних предметов. Лучи немного
-// случайные, поэтому один проход — шумный; bake.js делает их сотню и усредняет.
+// For every pixel we send a ray from the camera into the scene and look how much light from the fire
+// reaches that point: directly and bounced off the things around it. The rays are slightly
+// random, so a single pass is noisy; bake.js runs about a hundred of them and takes the average.
 //
-// Свет складываем НЕ в одну картинку, а в пять слоёв:
-//   0, 1, 2 — вклад левой, средней и правой трети пламени
-//   3       — вклад углей
-//   4       — свет, который от огня не зависит (окно, свечи, гирлянда)
-// Каждый кадр compose.glsl.js складывает слои с яркостью живого пламени — поэтому тени
-// и отсветы на кирпичах движутся вместе с огнём, хотя сама сцена посчитана один раз.
+// The light does NOT go into one picture, it goes into five layers:
+//   0, 1, 2 — what the left, middle and right third of the flames add
+//   3       — what the embers add
+//   4       — light that does not depend on the fire (window, candles, garland)
+// Every frame compose.glsl.js adds up the layers with the brightness of the living flames, so the shadows
+// and the glow on the bricks move together with the fire, although the scene itself is computed only once.
 
 export const bakeFragment = /* glsl */ `
 precision highp float;
@@ -17,38 +17,38 @@ precision highp int;
 precision highp sampler2D;
 precision highp sampler3D;
 
-layout(location = 0) out vec4 out0; // rgb — слой 0, a — виден ли дальний слой пламени
-layout(location = 1) out vec4 out1; // rgb — слой 1, a — виден ли средний слой пламени
-layout(location = 2) out vec4 out2; // rgb — слой 2, a — виден ли ближний слой пламени
-layout(location = 3) out vec4 out3; // rgb — слой 3, a — насколько раскалена сама поверхность
-layout(location = 4) out vec4 out4; // rgb — слой 4, a — луч улетел наружу: здесь видно улицу за окном
+layout(location = 0) out vec4 out0; // rgb: layer 0, a: is the far flame layer visible
+layout(location = 1) out vec4 out1; // rgb: layer 1, a: is the middle flame layer visible
+layout(location = 2) out vec4 out2; // rgb: layer 2, a: is the near flame layer visible
+layout(location = 3) out vec4 out3; // rgb: layer 3, a: how glowing-hot the surface itself is
+layout(location = 4) out vec4 out4; // rgb: layer 4, a: the ray flew outside, the yard behind the window is visible here
 
-uniform sampler2D uNodes;     // дерево коробок: ускоряет поиск пересечений
-uniform sampler2D uTriangles; // вершины треугольников
-uniform sampler2D uNormals;   // нормали вершин
-uniform sampler2D uLocal;     // координаты для узора + сажа/накал
-uniform sampler2D uParts;     // детали сцены: материал, оттенок
-uniform sampler2D uMaterials; // таблица из materials.js
-uniform sampler2D uLights;    // источники света
+uniform sampler2D uNodes;     // a tree of boxes: speeds up the search for hits
+uniform sampler2D uTriangles; // triangle vertices
+uniform sampler2D uNormals;   // vertex normals
+uniform sampler2D uLocal;     // coordinates for the pattern + soot/heat
+uniform sampler2D uParts;     // parts of the scene: material, tint
+uniform sampler2D uMaterials; // the table from materials.js
+uniform sampler2D uLights;    // light sources
 uniform sampler3D uNoise;
-uniform int uLightCount;      // первые четыре — огонь и угли, дальше неподвижные
+uniform int uLightCount;      // the first four are the fire and the embers, the rest stay still
 uniform uint uSample;
 uniform vec2 uResolution;
-uniform vec3 uEye;            // камера
-uniform vec4 uView;           // середина (xy) и полуразмер (zw) видимого куска стены z = 0
-uniform vec3 uPlanes;         // глубина трёх слоёв пламени
-uniform float uPlaneSoft;     // насколько размыт переход через эту глубину (для двора — метры)
-uniform int uGlowLayer;       // в какой слой идёт свечение самих ламп
-uniform vec3 uSky;            // слабый общий свет комнаты
-uniform vec3 uBounce;         // отсвет огня от невидимой части комнаты
-uniform vec3 uWindow;         // цвет окна за спиной зрителя (видно в блестящем)
+uniform vec3 uEye;            // the camera
+uniform vec4 uView;           // center (xy) and half-size (zw) of the visible piece of the wall z = 0
+uniform vec3 uPlanes;         // depth of the three flame layers
+uniform float uPlaneSoft;     // how blurry the crossing of that depth is (for the yard: in meters)
+uniform int uGlowLayer;       // which layer gets the glow of the lamps themselves
+uniform vec3 uSky;            // faint overall light of the room
+uniform vec3 uBounce;         // firelight coming back from the unseen part of the room
+uniform vec3 uWindow;         // color of the window behind the viewer (seen in shiny things)
 
 const float PI = 3.14159265;
 const int BOUNCES = 2;
 
-// ------------------------------------------------------------------ случайные числа
-// Последовательность Соболя с перемешиванием Оуэна: точки ложатся ровнее обычного
-// рандома, шум пропадает в несколько раз быстрее (Burley, 2020).
+// ------------------------------------------------------------------ random numbers
+// A Sobol sequence with Owen scrambling: the points spread more evenly than plain
+// random ones, and the noise goes away several times faster (Burley, 2020).
 uint gSeed, gDim;
 
 uint hash(uint x) {
@@ -76,12 +76,12 @@ vec2 random2() {
   return vec2(scramble(x, hash(seed ^ 0x51633e2du)) >> 8, scramble(y, hash(seed ^ 0x68bc21ebu)) >> 8) / 16777216.0;
 }
 
-// ------------------------------------------------------------------ поиск пересечений
+// ------------------------------------------------------------------ finding hits
 struct Hit { float t; int tri; vec2 uv; };
 
 vec4 texel(sampler2D tex, int i) { return texelFetch(tex, ivec2(i & 2047, i >> 11), 0); }
 
-// Расстояние до коробки или 1e9, если луч мимо
+// Distance to a box, or 1e9 if the ray misses
 float boxDistance(vec3 lo, vec3 hi, vec3 ro, vec3 inv, float best) {
   vec3 a = (lo - ro) * inv, b = (hi - ro) * inv;
   vec3 n = min(a, b), f = max(a, b);
@@ -89,14 +89,14 @@ float boxDistance(vec3 lo, vec3 hi, vec3 ro, vec3 inv, float best) {
   return t0 <= t1 ? t0 : 1e9;
 }
 
-// Ближайшее пересечение. anyHit — достаточно любого (для теней), светящиеся детали тени не дают.
+// The nearest hit. anyHit: any hit will do (for shadows), glowing parts cast no shadow.
 bool trace(vec3 ro, vec3 rd, float maxT, bool anyHit, out Hit hit) {
   vec3 inv = 1.0 / (rd + vec3(equal(rd, vec3(0.0))) * 1e-7);
   int stack[32];
   int top = 0, node = 0;
   hit.t = maxT; hit.tri = -1; hit.uv = vec2(0.0);
   for (int guard = 0; guard < 2000; guard++) {
-    // узел хранит коробки обоих детей; w — номер ребёнка, а у листа минус номер первого треугольника
+    // a node holds the boxes of both children; w is the number of the child, and for a leaf minus the number of its first triangle
     vec4 a0 = texel(uNodes, node), a1 = texel(uNodes, node + 1);
     vec4 b0 = texel(uNodes, node + 2), b1 = texel(uNodes, node + 3);
     float ta = boxDistance(a0.xyz, a1.xyz, ro, inv, hit.t), tb = boxDistance(b0.xyz, b1.xyz, ro, inv, hit.t);
@@ -135,7 +135,7 @@ bool trace(vec3 ro, vec3 rd, float maxT, bool anyHit, out Hit hit) {
   return hit.tri >= 0;
 }
 
-// ------------------------------------------------------------------ узоры материалов
+// ------------------------------------------------------------------ material patterns
 float noise(vec3 p) {
   vec3 i = floor(p), f = p - i;
   f = f * f * (3.0 - 2.0 * f);
@@ -148,16 +148,16 @@ float fbm(vec3 p) {
 }
 float ridge(float n) { return 1.0 - abs(2.0 * n - 1.0); }
 
-// tone — где между цветами a и b, height — рельеф, ember — где светится жар
+// tone: where between colors a and b, height: the relief, ember: where the heat glows
 void pattern(int kind, vec3 p, float seed, float scale, float heat, out float tone, out float height, out float ember) {
   ember = 0.0; tone = 0.0; height = 0.0;
   vec3 s = vec3(seed * 1.31, seed * 2.17, seed * 0.73);
-  if (kind == 1) {                      // камень, кирпич, штукатурка
+  if (kind == 1) {                      // stone, brick, plaster
     float big = fbm(p * scale * 0.35 + s), fine = fbm(p * scale + s.zxy);
     tone = smoothstep(0.25, 0.75, big * 0.6 + fine * 0.4);
     height = fine + 0.35 * noise(p * scale * 5.0) + 0.25 * noise(p * scale * 11.0 + s);
-  } else if (kind == 2 || kind == 7) {  // дерево: годовые кольца + волокна вдоль x
-    // у доски сердцевина дерева в стороне, у торца полена (rings) — в середине
+  } else if (kind == 2 || kind == 7) {  // wood: growth rings + fibers along x
+    // in a board the heart of the tree is off to the side, in the end of a log (rings) it is in the middle
     vec3 q = p + (kind == 2 ? vec3(0.0, sin(seed) * 0.11, 0.09 + cos(seed) * 0.05) : vec3(0.0));
     float warp = noise(vec3(p.x * 2.6, p.yz * 11.0) + s) * 0.018 + noise(vec3(p.x * 0.8, p.yz * 3.0) + s) * 0.05;
     float dist = (length(q.yz) + warp) * scale;
@@ -166,39 +166,39 @@ void pattern(int kind, vec3 p, float seed, float scale, float heat, out float to
     float fibre = noise(vec3(p.x * 12.0, p.yz * 420.0) + s) * 0.6 + noise(vec3(p.x * 34.0, p.yz * 900.0) + s) * 0.4;
     float cloud = fbm(vec3(p.x * 1.6, p.yz * 11.0) + s.yzx);
     tone = clamp(line * 0.45 + (fibre - 0.5) * 0.75 + (cloud - 0.30) * 0.95, 0.0, 1.0);
-    height = fibre * 0.8 - line * 0.35 - 1.6 * smoothstep(0.74, 0.86, noise(vec3(p.x * 3.0, p.yz * 160.0) + s.zxy)); // и редкие трещинки
-  } else if (kind == 3) {               // обугленное полено: чешуйки, между ними трещины
+    height = fibre * 0.8 - line * 0.35 - 1.6 * smoothstep(0.74, 0.86, noise(vec3(p.x * 3.0, p.yz * 160.0) + s.zxy)); // and a few thin cracks
+  } else if (kind == 3) {               // a charred log: scales with cracks between them
     vec3 q = p;
     float wob = noise(q * 38.0 + s) * 0.5;
     float along = ridge(noise(vec3(q.x * 7.0, q.yz * 70.0) + s + wob)), along2 = ridge(noise(vec3(q.x * 13.0, q.yz * 150.0) + s.zxy + wob));
     float across = ridge(noise(vec3(q.x * 46.0 + noise(q * 60.0) * 1.2, q.yz * 22.0) + s.yzx));
     float crack = max(smoothstep(0.86, 0.99, along), 0.8 * smoothstep(0.90, 1.0, across) * smoothstep(0.35, 0.6, noise(q * 21.0 + s.zyx)));
     float hair = smoothstep(0.88, 1.0, along2) * 0.5, grit = fbm(p * 170.0 + s);
-    float grey = smoothstep(0.52, 0.72, fbm(p * 24.0 + s.yxz)) * 0.55;   // налёт золы на гребнях
+    float grey = smoothstep(0.52, 0.72, fbm(p * 24.0 + s.yxz)) * 0.55;   // a coat of ash on the ridges
     tone = clamp(0.62 + crack * 0.6 + hair * 0.4 + (grit - 0.5) * 0.9 - grey, 0.0, 1.0);
     height = -1.6 * crack - hair + grit * 0.55;
     float patchy = smoothstep(0.38, 0.72, fbm(p * vec3(11.0, 17.0, 17.0) + s));
     ember = heat * (crack * (0.35 + 1.5 * patchy) + patchy * patchy * (0.25 + 0.5 * grit) * smoothstep(0.35, 0.9, heat));
-  } else if (kind == 4) {               // уголь и зола
+  } else if (kind == 4) {               // coal and ash
     float ashy = fbm(p * scale + s), grit = noise(p * scale * 6.0 + s);
     tone = smoothstep(0.72, 0.38, ashy + (grit - 0.5) * 0.25);
     height = ashy + grit * 0.4;
     ember = heat * smoothstep(0.62, 0.30, ashy) * (0.7 + 0.6 * grit);
-  } else if (kind == 5) {               // вязка «косичкой»
+  } else if (kind == 5) {               // cable knitting
     vec2 q = p.xy * scale;
     float side = abs(fract(q.x) - 0.5) * 2.0;
     float loop = abs(fract(q.y * 0.8 + side * 0.55) - 0.5) * 2.0;
     height = sqrt(max(0.0, 1.0 - loop * loop)) * (1.0 - 0.6 * smoothstep(0.7, 1.0, side) - 0.4 * smoothstep(0.25, 0.0, side));
     tone = 1.0 - height * 0.85;
-  } else if (kind == 8) {               // косые полосы
+  } else if (kind == 8) {               // slanted stripes
     float turn = abs(p.z) > 1e-4 && length(p.yz) < 0.012 ? atan(p.z, p.y) / 6.28318 : p.y * scale;
     float w = fract(p.x * scale + turn);
     tone = smoothstep(0.46, 0.5, w) * smoothstep(1.0, 0.96, w);
-  } else if (kind == 9) {               // клетка: полосы вдоль и поперёк, на пересечении гуще
+  } else if (kind == 9) {               // checks: stripes along and across, denser where they cross
     vec2 w = smoothstep(vec2(0.45), vec2(0.55), abs(fract(p.xy * scale) - 0.5) * 2.0);
     tone = (w.x + w.y) * 0.5;
     height = noise(vec3(p.xy * 1400.0, seed));
-  } else if (kind == 6) {               // хвоя: к кончику светлее, иголки разные
+  } else if (kind == 6) {               // pine needles: lighter towards the tip, no two needles alike
     tone = clamp(0.75 - p.y * 0.35 + (p.z - 0.5) * 0.7, 0.0, 1.0);
   }
 }
@@ -220,7 +220,7 @@ Surface surfaceAt(Hit h, vec3 rd, bool detail) {
   int m = int(p0.x) * 3;
   vec4 m0 = texel(uMaterials, m), m1 = texel(uMaterials, m + 1), m2 = texel(uMaterials, m + 2);
 
-  // рельеф: смотрим высоту узора рядом с точкой и наклоняем нормаль
+  // relief: look at the height of the pattern next to the point and tilt the normal
   float tone, height, ember, eps = 0.0008;
   pattern(int(m2.x), local.xyz, p0.y, m2.y, local.w, tone, height, ember);
   if (detail && m2.z > 0.0) {
@@ -235,28 +235,28 @@ Surface surfaceAt(Hit h, vec3 rd, bool detail) {
 
   Surface s;
   s.normal = dot(flatN, rd) > 0.0 ? -n : n;
-  // рельеф не должен отворачивать поверхность от зрителя
+  // the relief must not turn the surface away from the viewer
   float facing = dot(s.normal, -rd);
   if (facing < 0.02) s.normal = normalize(s.normal - rd * (0.02 - facing));
   float vary = 1.0 + m2.w * (fract(sin(p0.y * 12.9898) * 43758.5) - 0.5);
   s.color = mix(m0.rgb, m1.rgb, tone) * p1.rgb * vary;
-  // у «горячих» узоров local.w — накал, у остальных — копоть
+  // in the "hot" patterns local.w is heat, in the others it is soot
   bool hot = int(m2.x) == 3 || int(m2.x) == 4;
   if (!hot) s.color *= mix(1.0, 0.06, clamp(local.w, 0.0, 1.0));
   s.rough = m0.w; s.metal = m1.w;
   s.glow = p1.rgb * p0.z;
-  s.ember = hot ? ember : p1.w;   // у двора в p1.w лежит, насколько деталь качается на ветру
+  s.ember = hot ? ember : p1.w;   // for the yard p1.w holds how much the part sways in the wind
   return s;
 }
 
-// ------------------------------------------------------------------ свет
+// ------------------------------------------------------------------ light
 void basis(vec3 n, out vec3 t, out vec3 b) {
   float s = n.z >= 0.0 ? 1.0 : -1.0, a = -1.0 / (s + n.z), c = n.x * n.y * a;
   t = vec3(1.0 + s * n.x * n.x * a, s * c, -s * n.x);
   b = vec3(c, s + n.y * n.y * a, -n.y);
 }
 
-// Комната за спиной зрителя: темно, слева окно, снизу тёплый отсвет
+// The room behind the viewer: dark, a window on the left, a warm glow from below
 vec3 roomLight(vec3 d) {
   vec3 c = uSky * (0.55 + 0.45 * d.y);
   vec2 w = vec2(atan(d.x, d.z) + 0.95, d.y - 0.32);
@@ -264,9 +264,9 @@ vec3 roomLight(vec3 d) {
   return c + uWindow * pane;
 }
 
-vec3 gLight[5]; // пять слоёв света этого луча
+vec3 gLight[5]; // the five layers of light of this ray
 
-// Выбираем один источник из [from, to) — чем ярче он здесь, тем вероятнее — и проверяем тень
+// Pick one source from [from, to): the brighter it is here, the more likely, then check the shadow
 void directLight(int from, int to, vec3 pos, vec3 n, vec3 view, Surface s, vec3 weight, float limit) {
   float sum = 0.0, chosen = 0.0, r = random2().x;
   int pick = -1;
@@ -281,7 +281,7 @@ void directLight(int from, int to, vec3 pos, vec3 n, vec3 view, Surface s, vec3 
   }
   if (pick < 0) return;
   vec4 a = texel(uLights, pick * 3), b = texel(uLights, pick * 3 + 1), c = texel(uLights, pick * 3 + 2);
-  // случайная точка внутри светящегося шара — отсюда мягкие края теней
+  // a random point inside the glowing ball: this is what makes the shadow edges soft
   vec2 u = random2(); float q = random2().x;
   float z = 1.0 - 2.0 * u.x, ring = sqrt(max(0.0, 1.0 - z * z));
   vec3 target = a.xyz + vec3(ring * cos(2.0 * PI * u.y), z, ring * sin(2.0 * PI * u.y)) * pow(q, 1.0 / 3.0) * b.xyz;
@@ -293,7 +293,7 @@ void directLight(int from, int to, vec3 pos, vec3 n, vec3 view, Surface s, vec3 
   if (trace(pos, d, dist - 0.003, true, h)) return;
 
   vec3 brdf = s.color * (1.0 - s.metal) / PI;
-  if (s.rough >= 0.3) {               // широкий блик матовых поверхностей
+  if (s.rough >= 0.3) {               // the broad highlight of matte surfaces
     vec3 hv = normalize(d + view);
     float al = s.rough * s.rough, nh = max(dot(n, hv), 0.0), nv = max(dot(n, view), 0.05);
     float den = nh * nh * (al * al - 1.0) + 1.0, k = al * 0.5;
@@ -301,11 +301,11 @@ void directLight(int from, int to, vec3 pos, vec3 n, vec3 view, Surface s, vec3 
     vec3 F0 = mix(vec3(0.04), s.color, s.metal);
     brdf += D * G * 0.25 * (F0 + (1.0 - F0) * pow(1.0 - max(dot(hv, view), 0.0), 5.0));
   }
-  float energy = a.w * cosine / (dist * dist + (pick < 4 ? 0.14 : 0.0004)) * sum / chosen; // 0.14: вплотную к огню не слепит
+  float energy = a.w * cosine / (dist * dist + (pick < 4 ? 0.14 : 0.0004)) * sum / chosen; // 0.14: does not blind right next to the fire
   gLight[int(b.w)] += min(weight * brdf * c.rgb * energy, vec3(limit));
 }
 
-// Пламя, видимое в блестящих вещах: сколько светящегося объёма прошил отражённый луч
+// Flames seen in shiny things: how much of the glowing volume the reflected ray went through
 void mirroredFire(vec3 ro, vec3 rd, float maxT, vec3 weight) {
   for (int i = 0; i < 4; i++) {
     vec4 a = texel(uLights, i * 3), b = texel(uLights, i * 3 + 1);
@@ -314,7 +314,7 @@ void mirroredFire(vec3 ro, vec3 rd, float maxT, vec3 weight) {
     if (D <= 0.0) continue;
     D = sqrt(D);
     float t0 = max((-B - D) / A, 0.0), t1 = min((-B + D) / A, maxT);
-    // потолок 0.6: отражение огня и так засвечено, а без него на металле остаются белые точки
+    // ceiling of 0.6: a reflection of fire is overexposed anyway, and without it white dots stay on the metal
     if (t1 > t0) gLight[i] += min(weight * (t1 - t0) * a.w / (4.18879 * b.x * b.y * b.z), vec3(0.6));
   }
 }
@@ -324,7 +324,7 @@ void main() {
   gDim = 0u;
   for (int i = 0; i < 5; i++) gLight[i] = vec3(0.0);
 
-  // луч из камеры через случайную точку пикселя: так края получаются гладкими
+  // a ray from the camera through a random point of the pixel: this makes the edges smooth
   vec2 j = random2();
   j = vec2(j.x < 0.5 ? sqrt(2.0 * j.x) - 1.0 : 1.0 - sqrt(2.0 - 2.0 * j.x), j.y < 0.5 ? sqrt(2.0 * j.y) - 1.0 : 1.0 - sqrt(2.0 - 2.0 * j.y));
   vec2 ndc = (gl_FragCoord.xy + j) / uResolution * 2.0 - 1.0;
@@ -332,7 +332,7 @@ void main() {
 
   vec3 weight = vec3(1.0), visible = vec3(1.0);
   float ember = 0.0, outside = 0.0;
-  bool mirror = false, sharp = true; // sharp — до сих пор летели только зеркально: видим само пламя
+  bool mirror = false, sharp = true; // sharp: only mirror bounces so far, so we see the flames themselves
 
   for (int bounce = 0; bounce < BOUNCES; bounce++) {
     Hit h;
@@ -354,14 +354,14 @@ void main() {
     if (s.glow.r + s.glow.g + s.glow.b > 0.0) break;
     pos += s.normal * 0.0006;
 
-    // в первой точке считаем огонь и остальные лампы отдельно, дальше — что-то одно наугад
-    // отражённый свет ограничиваем: редкие яркие попадания дают белые точки на металле
+    // at the first point the fire and the other lamps are counted separately, further on it is one of the two at random
+    // limit the reflected light: rare bright hits leave white dots on the metal
     float coin = bounce == 0 || uLightCount == 4 ? -1.0 : random2().x, limit = bounce == 0 ? 30.0 : 1.5;
     if (coin < 0.65) directLight(0, 4, pos, s.normal, view, s, coin < 0.0 ? weight : weight / 0.65, limit);
     if (uLightCount > 4 && (coin < 0.0 || coin >= 0.65)) directLight(4, uLightCount, pos, s.normal, view, s, coin < 0.0 ? weight : weight / 0.35, limit);
     if (bounce == BOUNCES - 1) break;
 
-    // куда лететь дальше: зеркально или в случайную сторону
+    // where to fly next: a mirror bounce or a random direction
     vec2 u = random2();
     vec3 T, B, F0 = mix(vec3(0.04), s.color, s.metal);
     float fresnel = pow(1.0 - max(dot(s.normal, view), 0.0), 5.0);
@@ -385,7 +385,7 @@ void main() {
     ro = pos;
   }
 
-  for (int i = 0; i < 5; i++) if (!(dot(gLight[i], vec3(1.0)) < 1e4)) gLight[i] = vec3(0.0); // защита от NaN
+  for (int i = 0; i < 5; i++) if (!(dot(gLight[i], vec3(1.0)) < 1e4)) gLight[i] = vec3(0.0); // protection from NaN
   out0 = vec4(gLight[0], visible.x);
   out1 = vec4(gLight[1], visible.y);
   out2 = vec4(gLight[2], visible.z);

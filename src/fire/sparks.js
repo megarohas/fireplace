@@ -1,4 +1,4 @@
-// Искры: взлетают над поленьями, дрожат в потоке и гаснут. Сноп вылетает вместе с треском.
+// Sparks: they fly up over the logs, tremble in the flow and die out. A burst comes together with a crack.
 
 import * as THREE from 'three';
 import { noise } from '../scene/kit.js';
@@ -6,11 +6,11 @@ import { noise } from '../scene/kit.js';
 const COUNT = 200;
 
 const vertex = /* glsl */ `
-in vec3 position;               // угол прямоугольника: x вдоль следа 0..1, y поперёк -1..1
-in vec3 aHead, aTail;           // где искра сейчас и где была мгновение назад
-in vec2 aLook;                  // яркость и толщина в метрах
+in vec3 position;               // corner of the rectangle: x along the trail 0..1, y across -1..1
+in vec3 aHead, aTail;           // where the spark is now and where it was a moment ago
+in vec2 aLook;                  // brightness and thickness in meters
 uniform vec3 uEye;
-uniform vec4 uView;             // середина и полуразмер кадра на стене
+uniform vec4 uView;             // center and half-size of the frame on the wall
 out vec2 vAt; out float vBright; out vec2 vScreen;
 vec2 toScreen(vec3 p) { return (uEye.xy + (p.xy - uEye.xy) * uEye.z / (uEye.z - p.z) - uView.xy) / uView.zw; }
 void main() {
@@ -26,7 +26,7 @@ void main() {
 const fragment = /* glsl */ `
 precision highp float;
 in vec2 vAt; in float vBright; in vec2 vScreen;
-uniform sampler2D uMask;        // прозрачен ли в этом месте воздух перед топкой
+uniform sampler2D uMask;        // is the air in front of the firebox clear at this place
 out vec4 outColor;
 void main() {
   float d = 1.0 - smoothstep(0.0, 1.0, abs(vAt.y));
@@ -77,7 +77,7 @@ export class Sparks {
     s.seed = Math.random() * 50;
   }
 
-  /** Сноп искр: вызывается, когда в звуке треснуло полено. */
+  /** A burst of sparks: called when a log cracks in the sound. */
   burst(power = 1) { for (let i = 0; i < 4 + power * 14 * Math.random(); i++) this.#spawn(true); }
 
   update(dt, intensity) {
@@ -88,13 +88,13 @@ export class Sparks {
       if (s.life > 0) {
         s.life -= dt;
         const [x, y, z] = s.p, t = this.time;
-        // поток: вверх с ускорением и немного вбок, туда, куда дует завиток
+        // the flow: up with acceleration and a little sideways, where the swirl blows
         const gx = noise(x * 5 + s.seed, y * 4 - t * 1.6, t * 0.7) * 2.6, gy = noise(x * 5, y * 4 - t * 1.6, t * 0.7 + s.seed) * 1.4;
         s.v[0] += (gx - s.v[0] * 1.5 - x * 0.8) * dt;
         s.v[1] += (0.95 + gy - s.v[1]) * 1.6 * dt;
         s.v[2] *= 1 - 0.8 * dt;
         for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt;
-        for (let k = 0; k < 3; k++) s.q[k] = s.p[k] - s.v[k] * 0.014;   // след: столько искра пролетает «за выдержку»
+        for (let k = 0; k < 3; k++) s.q[k] = s.p[k] - s.v[k] * 0.014;   // the trail: this is how far a spark flies "during the exposure"
       }
       const fade = s.life > 0 ? Math.min(1, s.life / s.full * 1.6) * (0.75 + 0.25 * Math.sin(this.time * 31 + s.seed * 9)) : 0;
       this.look.setXY(i, fade * fade, s.life > 0 ? s.size : 0);

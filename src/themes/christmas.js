@@ -1,4 +1,4 @@
-// Рождество: белый портал с кирпичом, хвойная гирлянда, чулки, венок, ёлка и подарки.
+// Christmas: a white surround with brick, a pine garland, stockings, a wreath, a tree and presents.
 
 import * as THREE from 'three';
 import { opening, outset, hole, brickRows, stone, block, loft, lathe, blob, needles } from '../scene/kit.js';
@@ -7,11 +7,11 @@ import { arch, mortarWall, candle, floorBoards, yardWindow, twigsAlong, bow, bau
 
 const DOOR = { width: 1.10, height: 0.80, rise: 0.10, top: 'arch' };
 const FLOOR = -0.075;
-const SHELF = 1.235;      // верх каминной полки
-const WARM = '#ffc67e';   // цвет лампочек
+const SHELF = 1.235;      // top of the mantel
+const WARM = '#ffc67e';   // colors of the bulbs
 const TOYS = ['#b3101c', '#d8a02f', '#b3101c', '#1f6b3a', '#d8a02f', '#c9ccd4'];
 
-const WINDOW = [-1.49, 1.12, -0.10];   // середина стекла
+const WINDOW = [-1.49, 1.12, -0.10];   // center of the glass
 
 export default {
   label: 'Christmas',
@@ -29,7 +29,7 @@ export default {
     walls(kit);
     windowCorner(kit, WINDOW);
 
-    // полированная плита очага, паркет и ковёр
+    // a polished hearth slab, parquet and a rug
     kit.add(block(2.30, 0.07, 0.46, { round: 0.008 }), 'slab', { at: [0, -0.035, 0.19], tint: '#8c8f8b' });
     floorBoards(kit, FLOOR);
     rug(kit, FLOOR);
@@ -46,7 +46,7 @@ export default {
   },
 };
 
-/** Окно: сверху хвойная гирлянда с огоньками, в стекле бумажная звезда, на подоконнике ёлочки. */
+/** The window: a pine garland with little lights on top, a paper star in the glass, small trees on the sill. */
 function windowCorner(kit, [x, y, z]) {
   const r = kit.random, top = y + 0.49 + 0.115, low = y - 0.49 + 0.006;
   yardWindow(kit, WINDOW, { frame: 'paintWood', tint: '#ffffff', deep: 0.16 });
@@ -61,7 +61,7 @@ function windowCorner(kit, [x, y, z]) {
   for (let i = 0; i < 12; i++) { const p = curve.getPointAt(0.04 + 0.92 * (i + 0.5) / 12); bauble(kit, [p.x, p.y - 0.022, p.z + 0.046], r.range(0.014, 0.022), TOYS[i % TOYS.length], i % 4 ? 'gloss' : 'glaze'); }
   bow(kit, [x, top + 0.005, z + 0.155], 0.075, '#a50f19');
 
-  // звезда из бумажных лучей, светится изнутри
+  // a star of paper rays, lit from the inside
   const star = [x, y + 0.300, z + 0.030], ball = new THREE.IcosahedronGeometry(1, 1).attributes.position, seen = new Set(), up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < ball.count; i++) {
     const d = new THREE.Vector3().fromBufferAttribute(ball, i), key = d.toArray().map((v) => v.toFixed(2)).join();
@@ -74,7 +74,7 @@ function windowCorner(kit, [x, y, z]) {
   kit.add(loft([[star[0], star[1] + 0.07, star[2]], [star[0], y + 0.485, star[2]]], 0.0012, { around: 5 }), 'matte', { tint: '#e8dcc0' });
   kit.light([star[0], star[1], star[2] + 0.03], 0.05, '#ffae4e', 0.030);
 
-  // деревянные ёлочки и свеча
+  // small wooden trees and a candle
   for (const [dx, h, tint] of [[-0.20, 0.150, '#4f7d56'], [-0.105, 0.105, '#e9e1d2'], [0.21, 0.125, '#b3222a']]) {
     const profile = [[0, 0], [0.020, 0], [0.020, 0.006], [0.005, 0.008], [0.005, 0.020]];
     for (let k = 0; k < 4; k++) { const b = 0.020 + (h - 0.020) * k / 4, w = 0.034 * (1 - k * 0.22) * h / 0.13; profile.push([w, b], [w * 0.42, b + (h - 0.020) / 4 * 0.98]); }
@@ -84,13 +84,13 @@ function windowCorner(kit, [x, y, z]) {
   candle(kit, [x + 0.095, low, z + 0.080], 0.021, 0.060);
 }
 
-/** Кирпич вокруг проёма: замок из клиньев и ряды с перевязкой. */
+/** Brick around the opening: a lock of wedges and rows with staggered joints. */
 function bricks(kit, line) {
   const r = kit.random, edge = hole(outset(line, 0.105));
   for (const row of brickRows({ x0: -0.90, x1: 0.90, y0: 0, y1: 1.06, length: 0.205, height: 0.062, gap: 0.010, random: r })) {
-    const cell = row.map(([x, y]) => [Math.min(0.90, Math.max(-0.90, x)), y]);   // лишнее прячется под пилястрами
+    const cell = row.map(([x, y]) => [Math.min(0.90, Math.max(-0.90, x)), y]);   // the excess hides under the pilasters
     if (cell[1][0] - cell[0][0] < 0.02) continue;
-    // у проёма кирпич делим пополам, чтобы подрезка шла ровно по арке
+    // next to the opening the brick is halved, so that it is trimmed exactly along the arch
     const near = cell.some(([x, y]) => edge.inside(x, y)), mid = (cell[0][0] + cell[1][0]) / 2;
     const parts = near ? [[cell[0], [mid, cell[0][1]], [mid, cell[2][1]], cell[3]], [[mid, cell[1][1]], cell[1], cell[2], [mid, cell[2][1]]]] : [cell];
     for (const part of parts) {
@@ -104,7 +104,7 @@ function bricks(kit, line) {
   mortarWall(kit, { x0: -0.95, x1: 0.95, y0: 0, y1: 1.06, z: -0.008, line: outset(line, 0.05) });
 }
 
-/** Белый деревянный портал: пилястры, фриз с сухариками, полка с карнизом. */
+/** The white wooden surround: pilasters, a frieze with dentils, a mantel with a cornice. */
 function portal(kit) {
   const wood = (w, h, d, x, y, z, round = 0.004) => kit.add(block(w, h, d, { round }), 'paintWood', { at: [x, y, z] });
   for (const s of [-1, 1]) {
@@ -122,9 +122,9 @@ function portal(kit) {
   wood(2.22, 0.040, 0.235, 0, SHELF - 0.020, 0.095, 0.010);
 }
 
-/** Стены: тёмно-зелёные панели с рамками, над полкой гладкая стена. */
+/** Walls: dark green panels with frames, a smooth wall above the mantel. */
 function walls(kit) {
-  const paint = '#7fa991', z = -0.10, [x0, x1, y0, y1] = [WINDOW[0] - 0.30, WINDOW[0] + 0.30, WINDOW[1] - 0.49, WINDOW[1] + 0.49]; // вырез под окно
+  const paint = '#7fa991', z = -0.10, [x0, x1, y0, y1] = [WINDOW[0] - 0.30, WINDOW[0] + 0.30, WINDOW[1] - 0.49, WINDOW[1] + 0.49]; // a cutout for the window
   const slab = (a, b, c, d) => kit.add(new THREE.PlaneGeometry(b - a, d - c), 'plaster', { at: [(a + b) / 2, (c + d) / 2, z], tint: paint });
   slab(-3.4, x0, FLOOR, 2.1); slab(x1, -0.94, FLOOR, 2.1); slab(x0, x1, FLOOR, y0); slab(x0, x1, y1, 2.1); slab(0.94, 3.4, FLOOR, 2.1);
   kit.add(new THREE.PlaneGeometry(1.94, 1.0), 'plaster', { at: [0, 1.60, -0.02], tint: paint });
@@ -149,14 +149,14 @@ function rug(kit, y) {
     kit.add(block(w, 0.002, 0.018, { round: 0.0008 }), 'cloth', { at: [0, y + 0.0145, 0.51 + dz], tint });
 }
 
-/** Хвойная гирлянда по краю полки, концы свисают по бокам. Лампочки, шары, шишки, банты. */
+/** A pine garland along the edge of the mantel, its ends hang on the sides. Bulbs, balls, cones, bows. */
 function garland(kit) {
   const r = kit.random, y = SHELF + 0.022, z = 0.180;
   const path = [[-1.140, 0.90, 0.140], [-1.140, 1.03, 0.158], [-1.130, 1.17, 0.185], [-1.05, y, z], [-0.7, y + 0.010, z], [-0.35, y - 0.004, z + 0.01], [0, y + 0.008, z], [0.35, y - 0.004, z + 0.01], [0.7, y + 0.010, z], [1.05, y, z], [1.130, 1.17, 0.185], [1.140, 1.03, 0.158], [1.140, 0.90, 0.140]];
   const { list, curve, total } = twigsAlong(r, path, { perMeter: 250, length: 0.088 });
   kit.add(needles(list, { perMeter: 430, length: 0.028, width: 0.0023, random: r }), 'needle');
 
-  // лампочки идут по спирали вокруг ветки
+  // the bulbs go in a spiral around the branch
   const count = Math.round(total / 0.062), cluster = 6;
   let sum = null;
   for (let i = 0; i < count; i++) {
@@ -164,7 +164,7 @@ function garland(kit) {
     const at = [p.x + Math.sin(i * 7.3) * 0.012, p.y + Math.sin(a) * 0.030 + 0.012, p.z + 0.030 + Math.cos(a) * 0.022];
     kit.sprite('bulb', at, 0.016, WARM, 1.1);
     sum = sum || [0, 0, 0]; at.forEach((v, k) => { sum[k] += v / cluster; });
-    // светит не каждая лампочка отдельно, а общим пятном на шесть штук: так считается быстрее
+    // the light comes not from every single bulb but from one shared spot per six of them: this is faster to compute
     if (i % cluster === cluster - 1) { kit.light([sum[0], sum[1], sum[2] + 0.03], [0.14, 0.02, 0.02], WARM, 0.024); sum = null; }
   }
   for (let i = 0; i < 26; i++) {
@@ -176,7 +176,7 @@ function garland(kit) {
   for (const s of [-1, 1]) bow(kit, [s * 1.120, SHELF + 0.010, 0.245], 0.085, '#a50f19');
 }
 
-/** Шишка: чешуйки по спирали. */
+/** A pine cone: scales in a spiral. */
 function cone(kit, [x, y, z], size) {
   const r = kit.random, turn = [r.range(0.9, 2.2), r.range(-0.6, 0.6), r.range(-0.8, 0.8)];
   const base = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)).setPosition(x, y, z);
@@ -187,7 +187,7 @@ function cone(kit, [x, y, z], size) {
   }
 }
 
-/** Вязаные чулки на латунных крючках. */
+/** Knitted stockings on brass hooks. */
 function stockings(kit) {
   const r = kit.random, y = SHELF - 0.050, z = 0.150;
   const set = [[-0.70, '#a31621', '#f3ece0', 1], [-0.435, '#2c5a3f', '#f3ece0', 1], [0.435, '#efe5d2', '#a31621', -1], [0.70, '#a31621', '#f3ece0', -1]];
@@ -196,10 +196,10 @@ function stockings(kit) {
     const rad = [0.047, 0.046, 0.044, 0.049, 0.052, 0.043, 0.036, 0.012], tilt = [0, 0, r.range(-0.05, 0.05)];
     const put = (g, material, tint) => kit.add(g, material, { at: [x, y, z], rot: tilt, tint });
     put(loft(leg, rad, { around: 36, step: 0.007, flat: 0.44, up: [0, 0, 1], rough: 0.002, seed: x * 9 }), 'cloth', body);
-    // мысок и пятка другого цвета
+    // the toe and the heel are of another color
     put(loft(leg.slice(5), [0.0445, 0.0375, 0.013], { around: 30, step: 0.006, flat: 0.46, up: [0, 0, 1] }), 'cloth', cuff);
     put(loft([[0, 0.012, 0], [0, -0.018, 0], [0, -0.048, 0]], [0.052, 0.056, 0.053], { around: 36, step: 0.006, flat: 0.52, up: [0, 0, 1], rough: 0.003 }), 'cloth', cuff);
-    // пушистая опушка
+    // a fluffy trim
     const fur = [];
     for (let k = 0; k < 7; k++) for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, b = (i + 1) / 22 * Math.PI * 2, h = 0.010 - k * 0.0095; fur.push({ from: [Math.cos(a) * 0.053, h, Math.sin(a) * 0.028], to: [Math.cos(b) * 0.053, h, Math.sin(b) * 0.028] }); }
     put(needles(fur, { perMeter: 1500, length: 0.011, width: 0.0011, lean: 0.15, random: r }), 'matte', cuff === '#f3ece0' ? '#fbf6ee' : cuff);
@@ -208,7 +208,7 @@ function stockings(kit) {
   }
 }
 
-/** Венок над полкой. */
+/** The wreath above the mantel. */
 function wreath(kit, [x, y, z], radius) {
   const r = kit.random, ring = [];
   for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; ring.push([x + Math.cos(a) * radius, y + Math.sin(a) * radius, z + 0.035]); }
@@ -223,7 +223,7 @@ function wreath(kit, [x, y, z], radius) {
   kit.light([x, y, z + 0.12], [0.10, 0.10, 0.02], WARM, 0.030);
 }
 
-/** На полке: свечи в подсвечниках, домики со светом в окнах, снеговик. */
+/** On the mantel: candles in candlesticks, little houses with lit windows, a snowman. */
 function onShelf(kit) {
   const stick = (x, z, h, c) => {
     kit.add(lathe([[0, 0], [0.034, 0], [0.036, 0.006], [0.014, 0.016], [0.009, 0.030], [0.013, 0.036 + h * 0.3], [0.008, 0.045 + h * 0.5], [0.010, h - 0.018], [0.022, h - 0.008], [0.022, h], [0, h]], 40), 'brass', { at: [x, SHELF, z] });
@@ -263,19 +263,19 @@ function snowman(kit, [x, y, z]) {
   for (const s of [-1, 1]) kit.add(loft([[x + s * 0.026, y + 0.112, z + 0.006], [x + s * 0.052, y + 0.128, z + 0.014], [x + s * 0.066, y + 0.146, z + 0.014]], 0.0018, { around: 6, step: 0.008 }), 'bark');
 }
 
-/** Ёлка: ствол, лапы по спирали снизу доверху, на каждой лапе веер веточек с хвоей. */
+/** The Christmas tree: a trunk, boughs in a spiral from bottom to top, on each bough a fan of twigs with needles. */
 function tree(kit, [x, y, z], height, radius) {
   const r = kit.random, foot = y + 0.12, span = height - 0.12, twigs = [], tips = [];
   kit.add(loft([[x, y + 0.02, z], [x, y + height * 0.95, z]], (t) => 0.024 - 0.018 * t, { around: 14, step: 0.05, bark: 0.003 }), 'bark');
   kit.add(lathe([[0, 0], [0.13, 0], [0.145, 0.06], [0.135, 0.10], [0.12, 0.10], [0, 0.09]], 44), 'brass', { at: [x, y, z] });
-  // тёмная сердцевина, чтобы между лапами не просвечивала стена
+  // a dark core, so that the wall does not show through between the boughs
   kit.add(new THREE.ConeGeometry(radius * 0.58, span * 0.90, 28, 1, true), 'matte', { at: [x, foot + span * 0.47, z], tint: '#1c3a22' });
-  const reach = (t) => radius * Math.pow(1 - t, 0.90) * (0.90 + 0.10 * Math.sin(t * 58)) + 0.030;   // синус — ярусы
+  const reach = (t) => radius * Math.pow(1 - t, 0.90) * (0.90 + 0.10 * Math.sin(t * 58)) + 0.030;   // the sine makes the tiers
   const branches = 300;
   for (let i = 0; i < branches; i++) {
-    // внизу лапы длиннее, поэтому и стоят чаще
+    // the boughs are longer at the bottom, so they also stand closer together there
     const t = 1 - Math.pow(1 - (i + 0.5) / branches * 0.995, 0.64), a = i * 2.39996 + r.range(-0.2, 0.2), dir = [Math.cos(a), Math.sin(a)];
-    if (dir[1] < -0.45) continue;                                       // дальнюю сторону зритель не видит
+    if (dir[1] < -0.45) continue;                                       // the viewer does not see the far side
     const h = foot + 0.04 + t * (span - 0.08), len = reach(t) * r.range(0.86, 1.08), sag = 0.30 - 0.62 * t;
     const at = (k) => [x + dir[0] * len * k, h - sag * len * k * (1.3 - 0.6 * k), z + dir[1] * len * k];
     for (let k = 0.35; k < 0.93; k += 0.22) twigs.push({ from: at(k), to: at(Math.min(1.03, k + 0.24)) });
@@ -289,13 +289,13 @@ function tree(kit, [x, y, z], height, radius) {
   twigs.push({ from: [x, foot + span - 0.14, z], to: [x, foot + span - 0.01, z] });
   kit.add(needles(twigs, { perMeter: 380, length: 0.027, width: 0.0025, random: r }), 'needle');
 
-  // шары висят на концах лап
+  // the balls hang at the tips of the boughs
   const front = tips.filter((q) => Math.sin(q.a) > -0.25);
   for (let i = 0; i < 64; i++) {
     const q = front[Math.floor((i + r.next()) / 64 * front.length)], rad = r.range(0.017, 0.031) * (1 - q.t * 0.3);
     bauble(kit, [q.p[0], q.p[1] - rad * 1.5, q.p[2] + 0.012], rad, r.pick(TOYS), r.next() < 0.8 ? 'gloss' : 'glaze');
   }
-  // бусы и огни обвивают ёлку по спирали
+  // beads and lights wind around the tree in a spiral
   const spiral = (t, turns, shift, out) => {
     const a = t * turns * Math.PI * 2 + shift, h = foot + 0.03 + t * (span - 0.13), rad = reach(t) * out;
     return [x + Math.cos(a) * rad, h - (0.30 - 0.62 * t) * rad * 0.7 - 0.015 * Math.cos(a * 6), z + Math.sin(a) * rad, Math.sin(a)];
@@ -310,7 +310,7 @@ function tree(kit, [x, y, z], height, radius) {
     at.forEach((v, k) => { sum[k] += v; });
     if (++n === 9) { kit.light([sum[0] / n, sum[1] / n, sum[2] / n + 0.06], [0.10, 0.04, 0.06], WARM, 0.034); sum = [0, 0, 0]; n = 0; }
   }
-  // леденцы-трости
+  // candy canes
   for (let i = 0; i < 9; i++) {
     const q = front[Math.floor((i + 0.4) / 9 * front.length)], [cx, cy, cz] = q.p, s = i % 2 ? 1 : -1;
     kit.add(loft([[0, -0.085, 0], [0, -0.030, 0], [0, 0.004, 0], [s * 0.010, 0.021, 0], [s * 0.026, 0.021, 0], [s * 0.034, 0.004, 0]], 0.0046, { around: 14, step: 0.0035 }), 'stripe', { at: [cx, cy + 0.004, cz + 0.030], rot: [0, 0, s * 0.10] });
@@ -321,7 +321,7 @@ function tree(kit, [x, y, z], height, radius) {
 function star(kit, [x, y, z], size) {
   const pts = [];
   for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? size * 0.44 : size; pts.push([Math.cos(a) * k, Math.sin(a) * k]); }
-  // звезда огранённая: от каждой вершины к приподнятой середине идёт ребро
+  // the star is faceted: an edge runs from every tip to the raised middle
   const pos = [], idx = [];
   for (const s of [1, -1]) { const base = pos.length / 3; pts.forEach((p) => pos.push(p[0], p[1], 0)); pos.push(0, 0, s * size * 0.30); for (let i = 0; i < 10; i++) idx.push(...(s > 0 ? [base + i, base + (i + 1) % 10, base + 10] : [base + (i + 1) % 10, base + i, base + 10])); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
@@ -331,7 +331,7 @@ function star(kit, [x, y, z], size) {
   kit.sprite('bulb', [x, y, z + 0.03], 0.030, WARM, 0.55);
 }
 
-/** Коробка с лентой крест-накрест и бантом. */
+/** A box with a ribbon tied crosswise and a bow. */
 function present(kit, [x, y, z], [w, h, d], turn, paper, ribbon, material = 'matte') {
   const base = new THREE.Matrix4().makeRotationY(turn).setPosition(x, y, z), put = (g, m, tint, dx = 0, dy = 0, dz = 0) => kit.add(g, m, { matrix: base.clone().multiply(new THREE.Matrix4().makeTranslation(dx, dy, dz)), tint });
   put(block(w, h, d, { round: 0.004 }), material, paper, 0, h / 2);
@@ -343,19 +343,19 @@ function present(kit, [x, y, z], [w, h, d], turn, paper, ribbon, material = 'mat
 }
 
 function presents(kit) {
-  // под ёлкой
+  // under the tree
   present(kit, [0.98, FLOOR, 0.50], [0.20, 0.13, 0.16], 0.25, '#e9dfcb', '#a50f19');
   present(kit, [1.20, FLOOR, 0.62], [0.17, 0.17, 0.15], -0.30, '#234a37', '#d8a02f');
   present(kit, [1.44, FLOOR, 0.60], [0.22, 0.11, 0.15], 0.12, '#ffffff', '#1f6b3a', 'stripe');
   present(kit, [1.02, FLOOR + 0.13, 0.50], [0.12, 0.08, 0.11], -0.2, '#7a1520', '#e3c078');
-  // слева от очага
+  // to the left of the hearth
   present(kit, [-1.36, FLOOR, 0.36], [0.27, 0.19, 0.20], 0.18, '#7a1520', '#e3c078');
   present(kit, [-1.38, FLOOR + 0.19, 0.35], [0.19, 0.11, 0.15], -0.22, '#e9dfcb', '#1f6b3a');
   present(kit, [-1.17, FLOOR, 0.55], [0.15, 0.10, 0.13], -0.35, '#294d6b', '#e6e6ea');
   present(kit, [-1.58, FLOOR, 0.52], [0.16, 0.24, 0.14], 0.30, '#ffffff', '#b3101c', 'stripe');
 }
 
-/** Щелкунчик у очага. */
+/** A nutcracker by the hearth. */
 function nutcracker(kit, [x, y, z]) {
   const tube = (r0, r1, h, dx, dy, material, tint, dz = 0) => kit.add(lathe([[0, 0], [r0, 0], [r1, h], [0, h]], 32), material, { at: [x + dx, y + dy, z + dz], tint });
   kit.add(block(0.125, 0.022, 0.095, { round: 0.004 }), 'glaze', { at: [x, y + 0.011, z], tint: '#1d4a33' });
@@ -370,20 +370,20 @@ function nutcracker(kit, [x, y, z]) {
   kit.add(block(0.018, 0.013, 0.004, { round: 0.001 }), 'brass', { at: [x, y + 0.165, z + 0.0435] });
   for (let i = 0; i < 3; i++) for (const s of [-1, 1]) kit.add(blob(0.0036, { detail: 2 }), 'brass', { at: [x + s * 0.013, y + 0.196 + i * 0.024, z + 0.0425 + i * 0.0010] });
   tube(0.031, 0.034, 0.062, 0, 0.274, 'glaze', '#e2b48f');
-  // борода и волосы
+  // the beard and the hair
   const beard = [];
   for (let i = 0; i < 26; i++) { const a = i / 25 * 2.4 - 1.2; beard.push({ from: [x + Math.sin(a) * 0.033, y + 0.297, z + Math.cos(a) * 0.032], to: [x + Math.sin(a) * 0.034, y + 0.277, z + Math.cos(a) * 0.036] }); }
   kit.add(needles(beard, { perMeter: 1900, length: 0.030, width: 0.0013, lean: 3.2, random: kit.random }), 'matte', { tint: '#f4f1ea' });
   kit.add(block(0.030, 0.011, 0.006, { round: 0.002 }), 'glaze', { at: [x, y + 0.300, z + 0.0345], tint: '#f8f4ea' });
   kit.add(blob(0.0065, { detail: 3 }), 'glaze', { at: [x, y + 0.316, z + 0.036], tint: '#d9966f' });
   for (const s of [-1, 1]) { kit.add(blob(0.0052, { detail: 3 }), 'glaze', { at: [x + s * 0.0125, y + 0.323, z + 0.031], tint: '#f8f4ea' }); kit.add(blob(0.0028, { detail: 2 }), 'glaze', { at: [x + s * 0.0125, y + 0.323, z + 0.0355], tint: '#14202c' }); }
-  // кивер
+  // the shako
   tube(0.037, 0.043, 0.074, 0, 0.334, 'glaze', '#17171b'); tube(0.0385, 0.0385, 0.007, 0, 0.334, 'brass', null); tube(0.0438, 0.0438, 0.006, 0, 0.402, 'brass', null);
   kit.add(blob(0.0105, { detail: 3, squash: [1, 1.2, 0.5] }), 'brass', { at: [x, y + 0.372, z + 0.040] });
   kit.add(blob(0.011, { detail: 3, squash: [1, 1.6, 1] }), 'glaze', { at: [x, y + 0.420, z], tint: '#a31621' });
 }
 
-/** Деревянные санки прислонены к стене. */
+/** A wooden sled leaning against the wall. */
 function sled(kit, [x, y, z]) {
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.16, 0.10, 0.07)).setPosition(x, y + 0.02, z), put = (g, material, tint) => kit.add(g, material, { matrix: m, tint });
   for (const s of [-1, 1]) {
@@ -394,7 +394,7 @@ function sled(kit, [x, y, z]) {
   for (const h of [0.10, 0.36]) put(block(0.25, 0.026, 0.012, { round: 0.003 }).translate(0, h, -0.034), 'oak');
 }
 
-/** Угощение для Санты: тарелка печенья и стакан молока. */
+/** A treat for Santa: a plate of cookies and a glass of milk. */
 function treat(kit, [x, y, z]) {
   const r = kit.random;
   kit.add(lathe([[0, 0], [0.045, 0], [0.048, 0.004], [0.078, 0.012], [0.080, 0.015], [0.076, 0.0155], [0.047, 0.008], [0, 0.007]], 56), 'glaze', { at: [x, y, z], tint: '#f2ede2' });
@@ -404,7 +404,7 @@ function treat(kit, [x, y, z]) {
     kit.add(blob(0.031, { detail: 4, rough: 0.07, freq: 5, squash: [1, 0.24, 1], seed: dx * 90 }), 'matte', { matrix: m, tint: '#c98f4e' });
     for (let i = 0; i < 9; i++) { const a = r.next() * 6.28, q = r.range(0.004, 0.024); kit.add(blob(0.0040, { detail: 1, rough: 0.3 }), 'glaze', { matrix: m.clone().multiply(new THREE.Matrix4().makeTranslation(Math.cos(a) * q, 0.0070 - q * 0.06, Math.sin(a) * q)), tint: '#3a1d10' }); }
   }
-  // молоко: стекло почти не видно, рисуем само молоко и ободок стакана
+  // the milk: the glass is barely visible, so we draw the milk itself and the rim of the glass
   const gx = x + 0.125, gz = z - 0.020;
   kit.add(lathe([[0, 0.004], [0.0235, 0.004], [0.0275, 0.072], [0, 0.072]], 44), 'glaze', { at: [gx, y, gz], tint: '#fbf6ec' });
   kit.add(new THREE.TorusGeometry(0.0290, 0.0010, 8, 48).rotateX(Math.PI / 2), 'silver', { at: [gx, y + 0.094, gz] });

@@ -1,6 +1,6 @@
-// Сборка кадра: порядок проходов и их настройки. Сами формулы — в compose.glsl.js.
+// Putting the frame together: the order of the passes and their settings. The formulas are in compose.glsl.js.
 //
-//   probe → scene → (искры и огоньки поверх) → down×N → up×N → final → экран
+//   probe → scene → (sparks and little lights on top) → down×N → up×N → final → screen
 
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -9,27 +9,27 @@ import { pass, slot, target } from './passes.js';
 import * as glsl from './compose.glsl.js';
 import { toneTable } from './tone.js';
 
-const HALOS = 6; // сколько ступенек у свечения: больше — шире ореол
+const HALOS = 6; // how many steps the glow has: more steps, wider halo
 
 export class View {
-  /** recorded — комната и огонь из записи, иначе живые. */
+  /** recorded: the room and the fire come from the recording, otherwise they are live. */
   constructor(renderer, noise, recorded) {
     this.renderer = renderer;
     this.quad = new FullScreenQuad();
     this.light = target(3, 1);
     this.recorded = recorded; this.turn = false;
     const mode = recorded ? glsl.RECORDED : glsl.LIVE, tune = () => slot(new THREE.Vector3(1, 1, 0));
-    this.first = recorded ? 4 : 2;        // во сколько раз уменьшаем картинку для первой ступеньки свечения
+    this.first = recorded ? 4 : 2;        // how many times to shrink the picture for the first step of the glow
     this.steps = recorded ? HALOS - 1 : HALOS;
     this.probe = pass(mode.probe, { uHeat: slot(), uTune: tune() }, fullscreenVertex, {
       transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
-      // доля нового значения за кадр: меньше — свет плавнее, больше — нервнее; в записи кадров вдвое меньше
+      // share of the new value per frame: less means smoother light, more means more nervous; the recording has half the frames
       blendAlpha: recorded ? 0.39 : 0.22,
     });
     this.scene = pass(mode.scene, {
       uProbe: slot(this.light.texture), uGain: slot(1), uHeat: slot(), uNoise: slot(noise),
-      uLayer: slot([]), uDraft: slot([]), uSoft: slot(1),                        // свет комнаты: режим Live
-      uPicture: slot([]), uRange: slot(new THREE.Vector2()), uTune: tune(),       // и режим Recorded
+      uLayer: slot([]), uDraft: slot([]), uSoft: slot(1),                        // light of the room: Live mode
+      uPicture: slot([]), uRange: slot(new THREE.Vector2()), uTune: tune(),       // and Recorded mode
       uRect: slot([new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]),
       uTime: slot(0), uAspect: slot(1), uFlame: slot(1.15), uEmbers: slot(1), uFlash: slot(0), uStill: slot(1),
       uYard: slot(), uGlass: slot(new THREE.Vector4()),
@@ -42,7 +42,7 @@ export class View {
     });
   }
 
-  /** Размер картинки в пикселях; view — что видно (см. themes); glass — где стекло окна, если оно есть. */
+  /** Picture size in pixels; view: what is visible (see themes); glass: where the window glass is, if there is any. */
   resize(width, height, view, flameSize, glass) {
     [this.frame, ...(this.halos || []), ...(this.back || [])].forEach((t) => t?.dispose());
     this.frame = target(width, height);
@@ -73,8 +73,8 @@ export class View {
   }
 
   /**
-   * Нарисовать кадр. source — откуда брать комнату и огонь (live.js или recording.js), yard — вид за окном,
-   * extras — объекты поверх сцены (искры, огоньки), look — яркости (см. stage.js).
+   * Draw a frame. source: where the room and the fire come from (live.js or recording.js), yard: the view outside,
+   * extras: objects on top of the scene (sparks, little lights), look: brightness values (see stage.js).
    */
   render({ source, yard, extras = [], time, look }) {
     const { renderer, scene, down, up, final, halos, back, frame } = this;
@@ -88,7 +88,7 @@ export class View {
     this.#draw(scene, frame);
     for (const e of extras) e.render(renderer, frame);
 
-    // свечение мягкое и меняется плавно, поэтому в записи делаем его в два приёма: кадр вниз, кадр обратно вверх
+    // the glow is soft and changes smoothly, so in the recording it takes two turns: one frame down, the next one back up
     this.turn = !this.turn;
     if (!this.recorded || this.turn) halos.forEach((t, i) => {
       const from = i ? halos[i - 1] : frame, step = i ? 1 : this.first / 2;
@@ -111,7 +111,7 @@ export class View {
   }
 }
 
-/** Точка сцены → место на экране (0..1). Третье число — во сколько раз ближе стены. */
+/** A point of the scene → a place on the screen (0..1). The third number: how many times closer than the wall. */
 export function project([x, y, z], { eye, center, half }) {
   const k = eye[2] / (eye[2] - z);
   return [(eye[0] + (x - eye[0]) * k - center[0]) / half[0] * 0.5 + 0.5, (eye[1] + (y - eye[1]) * k - center[1]) / half[1] * 0.5 + 0.5, k];

@@ -1,9 +1,9 @@
 #!/bin/sh
-# Собирает APK для телефона, планшета и телевизора: npm run dist:android
+# Builds the APK for phone, tablet and TV: npm run dist:android
 #
-# Без Gradle: нужны только Android SDK (build-tools и platforms) и JDK 17+.
-#   aapt2 — ресурсы и файлы страницы, javac и d8 — код, apksigner — подпись.
-#   SDK, KEYSTORE и KEYSTORE_PASS можно задать снаружи.
+# Without Gradle: all it needs is the Android SDK (build-tools and platforms) and JDK 17+.
+#   aapt2: resources and the files of the page, javac and d8: the code, apksigner: the signature.
+#   SDK, KEYSTORE and KEYSTORE_PASS can be set from outside.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -12,7 +12,7 @@ TOOLS=$(ls -d "$SDK"/build-tools/*.0.0 | sort -V | tail -1)
 PLATFORM=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)/android.jar
 KEYSTORE=${KEYSTORE:-$HOME/.android/debug.keystore}
 VERSION=$(node -p "require('./package.json').version")
-# 1.2.3 → 10203: Android сравнивает версии по этому числу
+# 1.2.3 → 10203: Android compares versions by this number
 CODE=$(node -p "require('./package.json').version.split('.').reduce((a, b) => a * 100 + +b, 0)")
 OUT=dist/android-build
 APK=dist/Fireplace-$VERSION-android.apk
@@ -20,7 +20,7 @@ if [ -x /usr/libexec/java_home ]; then JAVA_HOME=$(/usr/libexec/java_home -v 17)
 
 rm -rf "$OUT" && mkdir -p "$OUT/www" "$OUT/classes"
 
-# страница: те же файлы, что и на компьютере, и только нужные части библиотек
+# the page: the same files as on a computer, and only the needed parts of the libraries
 cp index.html style.css renderer.js "$OUT/www/"
 cp -R src assets "$OUT/www/"
 for f in three/build/three.module.js three/build/three.core.js three/examples/jsm/postprocessing/Pass.js \

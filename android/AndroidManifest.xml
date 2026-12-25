@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Один APK на всё: телефон, планшет и телевизор. Интернет приложению не нужен, поэтому его и не просим. -->
+<!-- One APK for everything: phone, tablet and TV. The app does not need the internet, so it does not ask for it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.megarohas.fireplace"
     android:versionCode="1"
@@ -7,7 +7,7 @@
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
 
-    <!-- телевизор без сенсорного экрана тоже подходит -->
+    <!-- a TV without a touchscreen is fine too -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
@@ -21,7 +21,7 @@
         android:largeHeap="true"
         android:theme="@style/Fire">
 
-        <!-- configChanges: поворот экрана и подключённый пульт не должны перезапускать страницу -->
+        <!-- configChanges: rotating the screen or connecting a remote must not restart the page -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

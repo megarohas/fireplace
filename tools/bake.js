@@ -1,12 +1,12 @@
-// Считает картинки заранее и кладёт их в assets/. Запуск: npm run bake -- <что>
+// Computes pictures in advance and puts them into assets/. Run it with: npm run bake -- <what>
 //
-//   npm run bake -- yard      двор за окном, четыре времени года
-//   npm run bake -- rooms     свет комнат для режима Recorded
-//   npm run bake -- fire      минутная запись огня для режима Recorded (нужен ffmpeg)
-//   npm run bake              всё сразу
+//   npm run bake -- yard      the yard outside the window, four seasons
+//   npm run bake -- rooms     the light of the rooms for the Recorded mode
+//   npm run bake -- fire      a one-minute recording of the fire for the Recorded mode (needs ffmpeg)
+//   npm run bake              everything at once
 //
-// Нужно только после правок в комнатах, дворе или огне. Окно не открывается: страница
-// tools/bake.html работает невидимо и присылает сюда готовые файлы.
+// Only needed after you change the rooms, the yard or the fire. No window opens: the page
+// tools/bake.html works invisibly and sends the finished files here.
 
 const { app, BrowserWindow, ipcMain } = require('electron');
 const { spawn } = require('child_process');
@@ -19,9 +19,9 @@ ipcMain.handle('save', (event, name, data) => {
   const file = path.join(root, 'assets', name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, Buffer.from(data));
-  console.log(`  ${name}  ${(data.byteLength / 1024).toFixed(0)} КБ`);
+  console.log(`  ${name}  ${(data.byteLength / 1024).toFixed(0)} KB`);
 });
-// видео: страница шлёт кадры по одному, ffmpeg складывает их в файл
+// video: the page sends frames one by one, ffmpeg puts them into a file
 let encoder = null;
 ipcMain.handle('video-start', (event, name, { width, height, fps }) => {
   const file = path.join(root, 'assets', name);
@@ -32,7 +32,7 @@ ipcMain.handle('video-start', (event, name, { width, height, fps }) => {
 });
 ipcMain.handle('video-frame', (event, data) => new Promise((done) => { if (encoder.stdin.write(Buffer.from(data))) done(); else encoder.stdin.once('drain', done); }));
 ipcMain.handle('video-end', () => new Promise((done) => {
-  encoder.on('close', () => { console.log(`  ${encoder.name}  ${(fs.statSync(path.join(root, 'assets', encoder.name)).size / 1048576).toFixed(1)} МБ`); done(); });
+  encoder.on('close', () => { console.log(`  ${encoder.name}  ${(fs.statSync(path.join(root, 'assets', encoder.name)).size / 1048576).toFixed(1)} MB`); done(); });
   encoder.stdin.end();
 }));
 ipcMain.on('done', () => app.exit(0));
@@ -40,6 +40,6 @@ ipcMain.on('done', () => app.exit(0));
 app.whenReady().then(() => {
   const win = new BrowserWindow({ width: 400, height: 300, show: false, webPreferences: { offscreen: true, nodeIntegration: true, contextIsolation: false, backgroundThrottling: false } });
   win.webContents.on('console-message', (event, level, text) => { if (!/Security Warning/.test(text)) console.log(text); });
-  win.webContents.on('render-process-gone', (event, why) => { console.error('Страница упала:', why.reason); app.exit(1); });
+  win.webContents.on('render-process-gone', (event, why) => { console.error('The page crashed:', why.reason); app.exit(1); });
   win.loadFile(path.join(__dirname, 'bake.html'), { query: { jobs: jobs.join(',') } });
 });

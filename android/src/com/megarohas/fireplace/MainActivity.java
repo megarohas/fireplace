@@ -23,20 +23,20 @@ import java.io.IOException;
 import java.util.Collections;
 
 /**
- * Камин на Android: та же страница, что и на компьютере, открытая во весь экран.
- * Файлы лежат внутри APK (папка assets) и отдаются странице как сайт https://appassets.androidplatform.net —
- * этот адрес Google отвёл как раз для таких приложений, в интернет он не ведёт.
+ * The fireplace on Android: the same page as on a computer, opened full screen.
+ * The files lie inside the APK (the assets folder) and are served to the page as the site https://appassets.androidplatform.net:
+ * Google set this address aside for exactly such apps, it does not lead to the internet.
  */
 public class MainActivity extends Activity {
     private static final String TAG = "fireplace", HOST = "appassets.androidplatform.net";
-    private static long lastFall;       // когда страница падала в прошлый раз
-    private static int falls;           // и сколько раз подряд
+    private static long lastFall;       // when the page crashed the last time
+    private static int falls;           // and how many times in a row
     private WebView web;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // камин горит — экран не гаснет
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // while the fireplace burns the screen does not turn off
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
             p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -51,8 +51,8 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);                       // здесь страница хранит настройки
-        s.setMediaPlaybackRequiresUserGesture(false);       // огонь и треск включаются сами
+        s.setDomStorageEnabled(true);                       // the page keeps its settings here
+        s.setMediaPlaybackRequiresUserGesture(false);       // the fire and the crackle start by themselves
         s.setAllowFileAccess(false);
         s.setTextZoom(100);
         web.setWebViewClient(files);
@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        // телевизору страница показывает меню крупнее и рисует меньше точек
+        // on a TV the page shows a larger menu and draws fewer pixels
         boolean tv = getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
         web.loadUrl("https://" + HOST + "/index.html" + (tv ? "?tv" : ""));
         web.requestFocus();
@@ -86,14 +86,14 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** Странице не хватило памяти, и система её закрыла: начинаем заново, а не падаем вместе с ней. */
+        /** The page ran out of memory and the system closed it: start again instead of crashing together with it. */
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             long now = SystemClock.elapsedRealtime();
             falls = now - lastFall < 60000 ? falls + 1 : 1;
             lastFall = now;
-            Log.w(TAG, "страница упала, раз подряд: " + falls);
-            if (falls > 3) finish(); else recreate();       // четвёртый раз за пару минут — значит, не судьба
+            Log.w(TAG, "the page crashed, times in a row: " + falls);
+            if (falls > 3) finish(); else recreate();       // the fourth time within a couple of minutes: it is not meant to be
             return true;
         }
     };
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Пульт: круглая кнопка — это Enter, «Назад» сначала закрывает меню, а потом уже приложение. */
+    /** The remote: the round button is Enter; Back closes the menu first and only then the app. */
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
-    /** Прячем кнопки и строку состояния. После свайпа от края они покажутся и уйдут сами. */
+    /** Hide the buttons and the status bar. After a swipe from the edge they show up and go away by themselves. */
     @Override
     @SuppressWarnings("deprecation")
     public void onWindowFocusChanged(boolean focused) {
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    // свернули — огонь и звук останавливаются, батарею не тратим
+    // minimized: the fire and the sound stop, the battery is not wasted
     @Override protected void onStop() { super.onStop(); web.onPause(); }
     @Override protected void onStart() { super.onStart(); web.onResume(); }
     @Override protected void onDestroy() { super.onDestroy(); web.destroy(); }

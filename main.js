@@ -3,7 +3,7 @@ const path = require('path');
 
 let win = null;
 
-// тёмная рамка окна в тон картинке, даже если в системе светлая тема
+// a dark window frame to match the picture, even if the system uses a light theme
 nativeTheme.themeSource = 'dark';
 
 function createWindow() {

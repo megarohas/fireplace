@@ -1,22 +1,22 @@
-// Конструктор сцены: из чего собраны камины.
+// The scene builder: what the fireplaces are made of.
 //
-// Здесь две части:
-//   1. функции-«станки», которые делают формы: stone (камень, кирпич), block (доска, балка),
-//      loft (полено, свеча, прут), lathe (точёное), blob (уголь, шар), needles (хвоя), fur (шерсть),
-//      leaves (листья, лепестки);
-//   2. SceneKit — коробка, куда тема складывает готовые формы и источники света.
+// There are two parts here:
+//   1. "machine" functions that make shapes: stone (stone, brick), block (board, beam),
+//      loft (log, candle, rod), lathe (turned things), blob (coal, ball), needles (pine needles), fur (fur),
+//      leaves (leaves, petals);
+//   2. SceneKit, a box where a theme puts the finished shapes and light sources.
 //
-// Все размеры в метрах. Оси: x вправо, y вверх, z на зрителя.
-// Плоскость z = 0 — лицевая сторона стены, y = 0 — под топки.
+// All sizes are in meters. Axes: x to the right, y up, z towards the viewer.
+// The plane z = 0 is the face of the wall, y = 0 is the floor of the firebox.
 
 import * as THREE from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
 const perlin = new ImprovedNoise();
-/** Плавный шум: одинаковые координаты всегда дают одно и то же число от -1 до 1. */
+/** Smooth noise: the same coordinates always give the same number from -1 to 1. */
 export const noise = (x, y, z) => perlin.noise(x, y, z);
 
-/** Генератор случайных чисел с зерном. Одно зерно — одна и та же кладка при каждом запуске. */
+/** A seeded random number generator. The same seed gives the same masonry on every launch. */
 export function makeRandom(seed) {
   let a = seed >>> 0;
   const next = () => {
@@ -34,10 +34,10 @@ export function makeRandom(seed) {
 }
 
 // ---------------------------------------------------------------------------
-// Плоские контуры: из них потом получаются камни
+// Flat outlines: they become stones later
 // ---------------------------------------------------------------------------
 
-/** Отрезать от многоугольника всё, что лежит по ту сторону прямой (точка p, нормаль n наружу). */
+/** Cut off everything of the polygon that lies beyond the line (point p, normal n pointing out). */
 export function cut(poly, px, py, nx, ny) {
   const out = [];
   for (let i = 0; i < poly.length; i++) {
@@ -73,8 +73,8 @@ function centroid(poly) {
 }
 
 /**
- * Проём топки. top = 'arch' — пологая арка, 'point' — стрельчатая, 'flat' — прямая перемычка.
- * Возвращает точки контура: снизу слева, вверх, по своду, вниз направо.
+ * The firebox opening. top = 'arch' is a low arch, 'point' a pointed one, 'flat' a straight lintel.
+ * Returns the points of the outline: from the bottom left, up, along the vault, down to the right.
  */
 export function opening({ width, height, rise = 0, top = 'arch', steps = 40 }) {
   const w = width / 2, spring = height - rise, pts = [];
@@ -82,7 +82,7 @@ export function opening({ width, height, rise = 0, top = 'arch', steps = 40 }) {
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
     if (top === 'point') {
-      // две дуги, сходящиеся в вершине
+      // two arcs that meet at the top
       const s = t < 0.5 ? t * 2 : (1 - t) * 2;
       const x = w * (1 - s), y = spring + rise * Math.pow(Math.sin(s * Math.PI / 2), 0.86);
       pts.push([t < 0.5 ? -x : x, y]);
@@ -97,7 +97,7 @@ export function opening({ width, height, rise = 0, top = 'arch', steps = 40 }) {
   return pts;
 }
 
-/** Сдвинуть контур проёма наружу на d: внешний край каменной рамки вокруг топки. */
+/** Move the outline of the opening outwards by d: the outer edge of the stone frame around the firebox. */
 export function outset(pts, d) {
   return pts.map((p, i) => {
     const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)];
@@ -106,7 +106,7 @@ export function outset(pts, d) {
   });
 }
 
-/** Дырка в стене: умеет сказать, внутри ли точка, и подрезать камень по своему краю. */
+/** A hole in the wall: can tell whether a point is inside, and trim a stone along its edge. */
 export function hole(outline) {
   const inside = (x, y) => {
     let c = false;
@@ -137,7 +137,7 @@ export function hole(outline) {
   return { inside, nearest, trim, outline };
 }
 
-/** Кирпичная кладка с перевязкой: список прямоугольников. */
+/** Brickwork with staggered joints: a list of rectangles. */
 export function brickRows({ x0, x1, y0, y1, length, height, gap, random, bond = 0.5 }) {
   const out = [];
   let row = 0;
@@ -152,8 +152,8 @@ export function brickRows({ x0, x1, y0, y1, length, height, gap, random, bond = 
 }
 
 /**
- * Дикий камень: делим стену на неправильные ячейки (диаграмма Вороного).
- * Каждая ячейка — многоугольник вокруг своей точки, шов между ними шириной gap.
+ * Fieldstone: divide the wall into irregular cells (a Voronoi diagram).
+ * Each cell is a polygon around its own point, with a joint of width gap between them.
  */
 export function rubble({ x0, x1, y0, y1, count, gap, random, stretch = 1.5, relax = 2, keepOut = null }) {
   const sites = [];
@@ -167,7 +167,7 @@ export function rubble({ x0, x1, y0, y1, count, gap, random, stretch = 1.5, rela
     let poly = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
     for (const o of sites) {
       if (o === s) continue;
-      // по горизонтали расстояния «короче» — камни выходят вытянутыми вдоль стены
+      // horizontal distances are "shorter": the stones come out stretched along the wall
       const dx = (o[0] - s[0]) / stretch, dy = o[1] - s[1];
       if (dx * dx + dy * dy > span * span) continue;
       let nx = dx / stretch, ny = dy;
@@ -185,7 +185,7 @@ export function rubble({ x0, x1, y0, y1, count, gap, random, stretch = 1.5, rela
 }
 
 // ---------------------------------------------------------------------------
-// Станки: превращают размеры и контуры в объёмные формы
+// Machines: turn sizes and outlines into solid shapes
 // ---------------------------------------------------------------------------
 
 function geometryFrom(position, index, local) {
@@ -197,7 +197,7 @@ function geometryFrom(position, index, local) {
   return g;
 }
 
-/** Выкинуть стороны короче min: из крошечных граней камень выходит рваным. */
+/** Throw out sides shorter than min: tiny facets make a stone look ragged. */
 function dropShortSides(poly, min) {
   const out = poly.slice();
   for (let i = 0; i < out.length && out.length > 3;) {
@@ -207,7 +207,7 @@ function dropShortSides(poly, min) {
   return out;
 }
 
-/** Скруглить углы контура и разбить длинные стороны на отрезки не длиннее step. */
+/** Round the corners of the outline and split long sides into pieces no longer than step. */
 function smoothOutline(poly, corner, step) {
   const pts = [];
   const n = poly.length;
@@ -233,22 +233,22 @@ function smoothOutline(poly, corner, step) {
 }
 
 /**
- * Камень из плоского контура: лицо к зрителю, кромка скруглена, середина чуть выпуклая.
- *   depth — толщина, round — радиус кромки, corner — скругление углов контура,
- *   bulge — выпуклость, rough — неровность.
+ * A stone from a flat outline: its face to the viewer, a rounded edge, a slightly bulging middle.
+ *   depth: thickness, round: radius of the edge, corner: rounding of the outline corners,
+ *   bulge: how far it bulges, rough: unevenness.
  */
 export function stone(poly, { depth = 0.1, round = 0.01, corner = round, bulge = 0.004, rough = 0.002, freq = 14, step = 0.04, seed = 0 } = {}) {
   if (area(poly) < 0) poly = poly.slice().reverse();
   const line = smoothOutline(dropShortSides(poly, 0.02), corner, step), n = line.length, c = centroid(line);
-  // Кольца точек сходятся к середине камня, поэтому никогда не перехлёстываются.
-  // rho — расстояние от середины до стороны: по нему сдвиг на d получается ровно d.
+  // The rings of points converge to the middle of the stone, so they never overlap.
+  // rho is the distance from the middle to a side: with it a shift by d comes out as exactly d.
   const spoke = line.map((p, i) => {
     const a = line[(i + n - 1) % n], b = line[(i + 1) % n];
     const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
     const rx = p[0] - c[0], ry = p[1] - c[1];
     return { rx, ry, r: Math.hypot(rx, ry), rho: Math.max(0.004, (rx * dy - ry * dx) / l) };
   });
-  // к середине углы сглаживаем, иначе выпуклый камень похож на пирамидку
+  // smooth the corners towards the middle, otherwise a bulging stone looks like a small pyramid
   const win = Math.max(1, Math.round(n / 7));
   const soft = spoke.map((s, i) => {
     let m = 0;
@@ -266,9 +266,9 @@ export function stone(poly, { depth = 0.1, round = 0.01, corner = round, bulge =
       const s = spoke[i];
       let f = 1 - Math.min(r.d, s.rho * 0.6) / s.rho;
       if (r.t) f *= (1 - r.t) * (1 + (soft[i] - 1) * Math.min(1, r.t * 1.6));
-      f *= 1 + wobble(s.rx, s.ry, 3.1) / s.r * (k < 6 ? 1.3 : 0);   // кромка гуляет в плоскости стены
+      f *= 1 + wobble(s.rx, s.ry, 3.1) / s.r * (k < 6 ? 1.3 : 0);   // the edge wanders in the plane of the wall
       const x = c[0] + s.rx * f, y = c[1] + s.ry * f;
-      pos.push(x, y, k === 0 ? r.z : r.z + wobble(x, y, 0) * 1.6);  // лицо гуляет по глубине
+      pos.push(x, y, k === 0 ? r.z : r.z + wobble(x, y, 0) * 1.6);  // the face wanders in depth
     }
   });
   pos.push(c[0], c[1], bulge + wobble(c[0], c[1], 0) * 1.6);
@@ -283,10 +283,10 @@ export function stone(poly, { depth = 0.1, round = 0.01, corner = round, bulge =
   return geometryFrom(pos, idx);
 }
 
-/** Брусок с мягкими рёбрами: доска, балка, книга, подарок. rough > 0 — тёсаный, неровный. */
+/** A bar with soft edges: a board, a beam, a book, a gift. rough > 0 means hewn, uneven. */
 export function block(w, h, d, { round = 0.006, rough = 0, freq = 6, step = 0.08, seed = 0 } = {}) {
   const r = Math.min(round, w * 0.45, h * 0.45, d * 0.45);
-  // разметка вдоль стороны: частая у рёбер, редкая посередине
+  // marks along a side: dense near the edges, sparse in the middle
   const marks = (size) => {
     const a = size / 2, m = [-a, -a + r * 0.4, -a + r * 1.2];
     const inner = size - r * 2.4, k = rough ? Math.max(1, Math.round(inner / step)) : 1;
@@ -300,7 +300,7 @@ export function block(w, h, d, { round = 0.006, rough = 0, freq = 6, step = 0.08
     for (const b of mv) {
       for (const a of mu) {
         const p = [0, 0, 0]; p[u] = a; p[v] = b; p[n] = half[n] * sign;
-        // притягиваем точки у рёбер к скруглению радиуса r
+        // pull the points near the edges onto a rounding of radius r
         const q = p.map((x, i) => Math.min(half[i] - r, Math.max(-half[i] + r, x)));
         const e = p.map((x, i) => x - q[i]), l = Math.hypot(...e) || 1;
         const o = q.map((x, i) => x + e[i] / l * r);
@@ -327,7 +327,7 @@ export function block(w, h, d, { round = 0.006, rough = 0, freq = 6, step = 0.08
   return g;
 }
 
-/** Сгладить: усреднить нормали в совпавших точках, чтобы не было видно граней. */
+/** Smooth out: average the normals of coinciding points, so that no facets are visible. */
 export function smoothSeams(g) {
   const p = g.attributes.position, n = g.attributes.normal, map = new Map();
   const key = (i) => `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`;
@@ -344,10 +344,10 @@ export function smoothSeams(g) {
 }
 
 /**
- * Протянуть круглое сечение вдоль пути: полено, свеча, прут, чулок.
- *   path — точки [x, y, z]; radius — число, список по точкам или функция (0..1) → радиус;
- *   flat — сплющенность по z; bark — глубина коры; caps — закрыть торцы.
- * В атрибут local пишет «развёрнутые» координаты: x вдоль, y и z поперёк — волокна идут по полену.
+ * Sweep a round section along a path: a log, a candle, a rod, a stocking.
+ *   path: points [x, y, z]; radius: a number, a list along the points or a function (0..1) → radius;
+ *   flat: how flattened it is along z; bark: depth of the bark; caps: close the ends.
+ * Writes "unrolled" coordinates into the local attribute: x along, y and z across, so the grain follows the log.
  */
 export function loft(path, radius, { around = 24, step = 0.02, flat = 1, bark = 0, rough = 0, caps = true, seed = 0, up = [0, 1, 0] } = {}) {
   const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
@@ -368,7 +368,7 @@ export function loft(path, radius, { around = 24, step = 0.02, flat = 1, bark = 
       const a = i / around * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       let r = r0;
       if (bark) {
-        // продольные борозды коры и крупные наросты
+        // lengthwise furrows of the bark and large bumps
         const x = t * length;
         r += bark * (Math.abs(noise(ca * 5.5 + seed, sa * 5.5, x * 7 + seed)) * 1.5 - 0.35);
         r += bark * 1.6 * noise(ca * 1.4 + seed * 3, sa * 1.4, x * 4.5);
@@ -385,7 +385,7 @@ export function loft(path, radius, { around = 24, step = 0.02, flat = 1, bark = 
   }
   const g = geometryFrom(pos, idx, loc);
   if (!caps) return g;
-  // торцы: отдельные точки, чтобы срез был плоским, а не «надутым»
+  // the ends: separate points, so that the cut is flat instead of "inflated"
   const parts = [g];
   for (const end of [0, 1]) {
     const row = end * rows * w, cp = [], cl = [], ci = [], c = curve.getPointAt(end), tan = curve.getTangentAt(end);
@@ -408,12 +408,12 @@ export function loft(path, radius, { around = 24, step = 0.02, flat = 1, bark = 
   return join(parts);
 }
 
-/** Тело вращения вокруг вертикали: профиль — точки [радиус, высота] снизу вверх. */
+/** A solid of revolution around the vertical: the profile is points [radius, height] from the bottom up. */
 export function lathe(profile, around = 40) {
   return new THREE.LatheGeometry(profile.map((p) => new THREE.Vector2(Math.max(p[0], 1e-4), p[1])), around);
 }
 
-/** Шар или комок: уголь, камешек, ёлочный шар. rough — насколько мятый. */
+/** A ball or a lump: a coal, a pebble, a Christmas ball. rough: how crumpled it is. */
 export function blob(r, { detail = 2, rough = 0, freq = 2, squash = [1, 1, 1], seed = 0 } = {}) {
   const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -421,13 +421,13 @@ export function blob(r, { detail = 2, rough = 0, freq = 2, squash = [1, 1, 1], s
     const k = r * (1 + rough * noise(x * freq + seed * 9.7, y * freq - seed * 4.1, z * freq + seed));
     p.setXYZ(i, x * k * squash[0], y * k * squash[1], z * k * squash[2]);
   }
-  if (rough) g.computeVertexNormals(); // у мятого — плоские грани, как у колотого угля
+  if (rough) g.computeVertexNormals(); // a crumpled one has flat facets, like split coal
   return g;
 }
 
 /**
- * Направить волокна дерева: axis — ось формы, вдоль которой растёт древесина, origin — сердцевина.
- * Нужно, чтобы на торцах поленьев были видны кольца, а не полосы.
+ * Direct the wood grain: axis is the axis of the shape along which the wood grows, origin is its heart.
+ * Needed so that the ends of the logs show rings, not stripes.
  */
 export function fibres(g, axis, origin = [0, 0, 0]) {
   const p = g.attributes.position, order = { x: [0, 1, 2], y: [1, 2, 0], z: [2, 0, 1] }[axis], l = [];
@@ -439,7 +439,7 @@ export function fibres(g, axis, origin = [0, 0, 0]) {
   return g;
 }
 
-/** Склеить несколько форм в одну. */
+/** Join several shapes into one. */
 export function join(list) {
   const pos = [], nor = [], loc = [], idx = [];
   for (const g of list) {
@@ -461,8 +461,8 @@ export function join(list) {
 }
 
 /**
- * Хвоя: тонкие иголки вокруг веточек.
- *   twigs — список веточек { from, to }, perMeter — иголок на метр, length — длина иголки.
+ * Pine needles: thin needles around twigs.
+ *   twigs: a list of twigs { from, to }, perMeter: needles per meter, length: length of a needle.
  */
 export function needles(twigs, { perMeter = 420, length = 0.026, width = 0.0016, lean = 0.75, random }) {
   const pos = [], nor = [], loc = [], idx = [];
@@ -499,14 +499,14 @@ export function needles(twigs, { perMeter = 420, length = 0.026, width = 0.0016,
 }
 
 /**
- * Шерсть на готовой форме: волоски растут из случайных точек поверхности.
- *   flow(p) — куда приглажены в точке p; lift — насколько стоят дыбом;
- *   only(p) — где расти (так делаются полоски и белые пятна).
+ * Fur on a finished shape: the hairs grow from random points of the surface.
+ *   flow(p): which way they are smoothed at point p; lift: how much they stand on end;
+ *   only(p): where to grow (this is how stripes and white patches are made).
  */
 export function fur(shape, { count, length = 0.016, width = 0.0011, lift = 0.35, flow, only = () => true, random }) {
   const g = shape.index ? shape.toNonIndexed() : shape, p = g.attributes.position, n = g.attributes.normal, total = p.count / 3;
   const pos = [], nor = [], loc = [], idx = [], corner = [0, 1, 2].map(() => new THREE.Vector3());
-  // большие треугольники получают больше волосков
+  // larger triangles get more hairs
   const sums = new Float32Array(total); let sum = 0;
   for (let i = 0; i < total; i++) {
     corner.forEach((c, k) => c.fromBufferAttribute(p, i * 3 + k));
@@ -540,7 +540,7 @@ export function fur(shape, { count, length = 0.016, width = 0.0011, lift = 0.35,
   return out;
 }
 
-/** Форма из готовых списков: точки, нормали, координаты узора, треугольники. */
+/** A shape from ready lists: points, normals, pattern coordinates, triangles. */
 export function raw(pos, nor, loc, idx) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -550,7 +550,7 @@ export function raw(pos, nor, loc, idx) {
   return g;
 }
 
-/** Много листьев (или лепестков) одной формой: list — [x, y, z], size — длина. flat — лежат на земле. */
+/** Many leaves (or petals) as one shape: list: [x, y, z], size: length. flat: they lie on the ground. */
 export function leaves(r, list, size, { flat = 0, slim = 0.62, round = false } = {}) {
   const pos = [], nor = [], loc = [], idx = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), n = new THREE.Vector3();
   for (const [x, y, z, k = 1] of list) {
@@ -558,7 +558,7 @@ export function leaves(r, list, size, { flat = 0, slim = 0.62, round = false } =
     e.set(r.range(-t, t) + flat * Math.PI / 2, r.range(-t, t), r.next() * 6.28); if (flat) e.order = 'YXZ';
     m.compose(v.set(x, y, z), q.setFromEuler(e), n.set(1, 1, 1));
     const curl = l * r.range(0.05, 0.22);
-    if (round) {   // кружок с волнистым краем, чуть чашечкой
+    if (round) {   // a small circle with a wavy edge, slightly cupped
       for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, k2 = l / 2 * (0.92 + 0.08 * Math.cos(a * 6)); v.set(Math.cos(a) * k2, Math.sin(a) * k2 * 0.9, curl).applyMatrix4(m); pos.push(v.x, v.y, v.z); loc.push(0, 0, 0); n.set(-Math.cos(a) * 0.5, -Math.sin(a) * 0.5, 0.86).applyQuaternion(q); nor.push(n.x, n.y, n.z); idx.push(base + i, base + (i + 1) % 12, base + 12); }
       v.set(0, 0, 0).applyMatrix4(m); pos.push(v.x, v.y, v.z); loc.push(0, 0, 0); n.set(0, 0, 1).applyQuaternion(q); nor.push(n.x, n.y, n.z);
       continue;
@@ -571,22 +571,22 @@ export function leaves(r, list, size, { flat = 0, slim = 0.62, round = false } =
 }
 
 // ---------------------------------------------------------------------------
-// Коробка, куда тема складывает детали
+// The box where a theme puts its parts
 // ---------------------------------------------------------------------------
 
 export class SceneKit {
   constructor(seed = 1) {
     this.random = makeRandom(seed);
-    this.items = [];     // формы с материалом
-    this.lights = [];    // неподвижные источники: свечи, гирлянда, окно
-    this.sprites = [];   // живые огоньки поверх картинки: лампочки и пламя свечей
+    this.items = [];     // shapes with a material
+    this.lights = [];    // sources that stay still: candles, garland, window
+    this.sprites = [];   // living little lights on top of the picture: bulbs and candle flames
   }
 
   /**
-   * Поставить деталь в сцену.
-   *   material — имя из materials.js; at — место; rot — поворот (радианы, x y z);
-   *   tint — оттенок поверх цвета материала; heat — насколько раскалено (0..1 или функция точки);
-   *   sway — насколько качается на ветру (только для двора за окном).
+   * Put a part into the scene.
+   *   material: a name from materials.js; at: the place; rot: the rotation (radians, x y z);
+   *   tint: a shade on top of the material color; heat: how glowing-hot it is (0..1 or a function of the point);
+   *   sway: how much it sways in the wind (only for the yard outside).
    */
   add(geometry, material, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1, tint = null, glow = 0, heat = 0, sway = 0, seed = this.random.next() * 100, matrix = null } = {}) {
     const m = matrix || new THREE.Matrix4().compose(
@@ -597,13 +597,13 @@ export class SceneKit {
     return this;
   }
 
-  /** Источник света — мягкий светящийся шар радиуса r. */
+  /** A light source: a soft glowing ball of radius r. */
   light(at, r, color, power) { this.lights.push({ at, r, color, power }); return this; }
 
-  /** Огонёк, который рисуется каждый кадр и мерцает: kind 'bulb' или 'candle'. */
+  /** A little light that is drawn every frame and flickers: kind is 'bulb' or 'candle'. */
   sprite(kind, at, size, color, power = 1) { this.sprites.push({ kind, at, size, color, power }); return this; }
 
-  /** Собрать всё в одни большие массивы для трассировки. */
+  /** Gather everything into single large arrays for ray tracing. */
   merge(materialIndex) {
     let verts = 0, tris = 0;
     for (const it of this.items) {
@@ -635,7 +635,7 @@ export class SceneKit {
         part[(io + i) / 3] = id;
         index[io + i] = vo + a; index[io + i + 1] = vo + (flip ? c : b); index[io + i + 2] = vo + (flip ? b : c);
       }
-      if (!(it.material in materialIndex)) throw new Error('Нет такого материала: ' + it.material);
+      if (!(it.material in materialIndex)) throw new Error('No such material: ' + it.material);
       tint.set(it.tint || '#ffffff');
       parts.set([materialIndex[it.material], it.seed, it.glow, 0, tint.r, tint.g, tint.b, it.sway], id * 8);
       vo += p.count; io += count;

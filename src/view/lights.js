@@ -1,10 +1,10 @@
-// Огоньки поверх просчитанной комнаты: язычки свечей и лампочки гирлянд.
-// Свет от них на предметах уже посчитан вместе со сценой, здесь — только сами огоньки.
+// Little lights on top of the computed room: candle flames and garland bulbs.
+// The light they throw on things is already computed with the scene, here are only the little lights themselves.
 
 import * as THREE from 'three';
 
 const vertex = /* glsl */ `
-in vec3 position;                       // угол квадрата -1..1
+in vec3 position;                       // corner of the square -1..1
 in vec3 aAt; in vec4 aLook; in vec4 aColor;
 uniform vec3 uEye; uniform vec4 uView; uniform float uTime;
 out vec2 vAt; out vec3 vColor; flat out float vKind; flat out float vSeed;
@@ -12,10 +12,10 @@ void main() {
   float k = uEye.z / (uEye.z - aAt.z), candle = step(0.5, aLook.y);
   vec2 center = (uEye.xy + (aAt.xy - uEye.xy) * k - uView.xy) / uView.zw;
   vec2 size = aLook.x * k / uView.zw;
-  // свеча растёт вверх от фитиля, лампочка — во все стороны
+  // a candle grows up from the wick, a bulb grows in all directions
   vec2 q = position.xy * vec2(1.0, mix(1.0, 1.15, candle)) + vec2(0.0, candle * 0.95);
   vAt = position.xy; vColor = aColor.rgb * aColor.a; vKind = aLook.y; vSeed = aLook.z;
-  // лампочки едва заметно переливаются, каждая в своём ритме
+  // the bulbs shimmer very slightly, each in its own rhythm
   if (candle < 0.5) vColor *= 0.72 + 0.28 * sin(uTime * aLook.w + aLook.z * 6.28);
   gl_Position = vec4(center + q * size, 0.0, 1.0);
 }
@@ -32,17 +32,17 @@ void main() {
     outColor = vec4(vColor * (core * 5.0 + pow(max(1.0 - r, 0.0), 3.0) * 0.55) + vec3(core * core * 2.0), 0.0);
     return;
   }
-  // язычок свечи: капля, которая чуть клонится и вытягивается
+  // a candle flame: a drop that leans and stretches a little
   float y = vAt.y * 0.5 + 0.5;
   float sway = textureLod(uNoise, vec3(vSeed, uTime * 0.021, 0.3), 0.0).r - 0.5, tall = 0.90 + 0.22 * (textureLod(uNoise, vec3(vSeed, uTime * 0.05, 0.7), 0.0).r - 0.5);
   y /= tall;
   float x = vAt.x - sway * 0.55 * y * y;
   float width = 0.40 * sqrt(max(y, 0.0)) * pow(max(1.0 - y, 0.0), 0.62) * 1.55;
   float body = smoothstep(width, width * 0.35, abs(x)) * step(0.0, y) * step(y, 1.0);
-  float hollow = smoothstep(0.34, 0.05, y) * smoothstep(0.16, 0.0, abs(x));      // темнее у фитиля
+  float hollow = smoothstep(0.34, 0.05, y) * smoothstep(0.16, 0.0, abs(x));      // darker at the wick
   vec3 c = mix(vec3(1.0, 0.36, 0.05), vec3(1.0, 0.70, 0.27), smoothstep(0.15, 0.8, body)) * body * (1.0 - 0.75 * hollow) * 5.0;
   c += vec3(0.05, 0.14, 0.75) * smoothstep(0.24, 0.02, y) * smoothstep(0.30, 0.10, abs(x)) * step(0.0, y) * 0.8;
-  c += vColor * 0.16 * pow(max(1.0 - length(vAt * vec2(0.9, 0.8)), 0.0), 2.0);   // ореол
+  c += vColor * 0.16 * pow(max(1.0 - length(vAt * vec2(0.9, 0.8)), 0.0), 2.0);   // halo
   outColor = vec4(c, 0.0);
 }
 `;
@@ -58,7 +58,7 @@ export class Lights {
     this.camera = new THREE.Camera();
   }
 
-  /** list — kit.sprites из темы. */
+  /** list: kit.sprites of the theme. */
   set(list) {
     for (const m of this.scene.children.slice()) { this.scene.remove(m); m.geometry.dispose(); }
     const quad = (material, attributes) => {

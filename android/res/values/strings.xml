@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fireplace</string>
-    <!-- чёрный экран без рамок, под вырез камеры картинка тоже заходит -->
+    <!-- a black screen without borders, the picture also goes under the camera cutout -->
     <style name="Fire" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>

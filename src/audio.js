@@ -1,27 +1,27 @@
-// Звук огня из трёх частей:
-//   гул     — шум, из которого оставлены только басы. Делается на лету;
-//   треск   — две петли из записи настоящего камина. Они разной длины (58 и 22 секунды),
-//             поэтому вместе почти не повторяются;
-//   щелчки  — отдельные куски той же записи. Их время, высоту и сторону выбирает случай.
-//             На громкий щелчок картинка отвечает снопом искр.
+// The sound of the fire has three parts:
+//   hum     — noise with only the bass left in. Made on the fly;
+//   crackle — two loops from recordings of real fireplaces. Their lengths differ (58 and 22 seconds),
+//             so together they hardly ever repeat;
+//   pops    — separate pieces of the same recordings. Chance picks their time, pitch and side.
+//             The picture answers a loud pop with a burst of sparks.
 //
-// Файлы лежат в assets/sound/, готовит их tools/sound.mjs.
+// The files are in assets/sound/, tools/sound.mjs prepares them.
 
 const FOLDER = 'assets/sound/';
 const rand = (a, b) => a + Math.random() * (b - a);
 const load = async (name) => (await fetch(FOLDER + name)).arrayBuffer();
 
 export class FireSound {
-  /** state — настройки { volume, intensity }; onPop(сила 0..1) — громко щёлкнуло полено. */
+  /** state: the settings { volume, intensity }; onPop(power 0..1): a log popped loudly. */
   constructor(state, onPop) {
     this.state = state;
     this.onPop = onPop;
     this.ctx = null;
-    this.pops = null;       // список щелчков, когда загрузится
+    this.pops = null;       // the list of pops, once it is loaded
     this.#schedule();
   }
 
-  /** Включить. Вернёт false, если система ждёт клика: тогда надо позвать ещё раз из клика. */
+  /** Turn on. Returns false if the system waits for a click: then call it again from a click. */
   async start() {
     if (this.ctx) await this.ctx.resume();
     else {
@@ -30,12 +30,12 @@ export class FireSound {
       this.master.gain.value = this.state.volume;
       this.master.connect(this.ctx.destination);
       this.#hum();
-      this.#crackle().catch((error) => console.error('Треск не загрузился:', error));
+      this.#crackle().catch((error) => console.error('The crackle failed to load:', error));
     }
     return this.ctx.state === 'running';
   }
 
-  /** Замолчать на время: приложение свернули. */
+  /** Be quiet for a while: the app was minimized. */
   pause(yes) { if (yes) this.ctx?.suspend(); else this.ctx?.resume(); }
 
   #hum() {
@@ -49,7 +49,7 @@ export class FireSound {
     source.connect(low).connect(this.hum).connect(this.master);
     source.start();
 
-    // гул медленно «дышит»
+    // the hum slowly "breathes"
     const breath = ctx.createOscillator(), depth = ctx.createGain();
     breath.frequency.value = 0.37;
     depth.gain.value = 0.18 * state.volume;
@@ -64,7 +64,7 @@ export class FireSound {
       const source = ctx.createBufferSource(), gain = ctx.createGain();
       source.buffer = buffer; source.loop = true; source.loopEnd = length;
       source.connect(gain).connect(this.master);
-      source.start(0, rand(0, length));      // каждый запуск — с нового места
+      source.start(0, rand(0, length));      // every launch starts from a different place
       return gain.gain;
     };
     this.calm = loop(calm, info.loops.calm);
@@ -75,13 +75,13 @@ export class FireSound {
     this.update();
   }
 
-  /** Когда щёлкнет в следующий раз: в среднем раз в секунду, чем сильнее огонь, тем чаще. */
+  /** When the next pop comes: about once a second on average, the stronger the fire, the more often. */
   #schedule() {
     const pause = -Math.log(1 - Math.random()) * 1000 / Math.max(0.25, this.state.intensity);
     setTimeout(() => { this.#event(); this.#schedule(); }, Math.min(pause, 6000));
   }
 
-  /** Щёлкнуло: или один громкий щелчок с искрами, или рассыпчатая дробь, или что-то тихое. */
+  /** A pop: either one loud pop with sparks, or a scattered patter, or something quiet. */
   #event() {
     const luck = Math.random();
     let after = 0;
@@ -89,7 +89,7 @@ export class FireSound {
       const power = rand(0.35, 1);
       this.onPop(power);
       this.#pop(true, 0.5 * power, 0);
-      after = Math.floor(rand(0, 4));        // за громким часто сыплется мелочь
+      after = Math.floor(rand(0, 4));        // a loud one is often followed by small ones
     } else if (luck < 0.55) after = Math.floor(rand(3, 9));
     else this.#pop(false, rand(0.05, 0.28), 0);
     const side = rand(-0.5, 0.5);
@@ -102,14 +102,14 @@ export class FireSound {
     const list = pops.filter((p) => p.big === big), p = list[Math.floor(Math.random() * list.length)];
     const source = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
     source.buffer = this.track;
-    source.playbackRate.value = big ? rand(0.72, 1.05) : rand(0.85, 1.3);   // толще полено — ниже звук
+    source.playbackRate.value = big ? rand(0.72, 1.05) : rand(0.85, 1.3);   // the thicker the log, the lower the sound
     gain.gain.value = loud;
     pan.pan.value = side;
     source.connect(gain).connect(pan).connect(this.master);
     source.start(ctx.currentTime + delay, p.at, p.length);
   }
 
-  /** Подхватить новые громкость и силу огня. */
+  /** Pick up the new volume and flame intensity. */
   update() {
     if (!this.ctx) return;
     const { volume, intensity } = this.state, to = (param, value) => param?.setTargetAtTime(value, this.ctx.currentTime, 0.1);

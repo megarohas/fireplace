@@ -1,8 +1,8 @@
-// Живой вид за окном: берёт готовую картинку двора и рисует на ней погоду.
-// Результат — небольшая картинка texture, которую compose.js вставляет в оконное стекло.
+// The living view outside the window: takes a ready picture of the yard and draws the weather on it.
+// The result is a small picture, texture, which compose.js puts into the window glass.
 //
-//   setSeason('winter')   — сменить время года: картинка плавно проявится
-//   setWeather('snow')    — ясно (clear), дождь (rain) или снег (snow): начинается постепенно
+//   setSeason('winter')   — change the season: the picture fades in smoothly
+//   setWeather('snow')    — clear, rain or snow: it starts gradually
 
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -13,7 +13,7 @@ import { backdropFragment, FLIES, glassFragment } from './window.glsl.js';
 
 export const WEATHER = { clear: 'Clear', rain: 'Rain', snow: 'Snow' };
 
-/** Для каждого времени года: яркость фонаря, луны и неба; что летает в ясную погоду; изморозь. */
+/** For every season: brightness of the lamp, the moon and the sky; what flies in clear weather; frost. */
 const LOOK = {
   winter: { gain: [1.00, 1.00, 0.055], life: [0, 0, 0, 1], frost: 1 },
   spring: { gain: [1.75, 2.10, 0.170], life: [1, 0, 0, 0.7], frost: 0 },
@@ -41,23 +41,23 @@ export class YardWindow {
     this.flies = Array.from({ length: FLIES }, () => new THREE.Vector3());
     this.glass = pass(glassFragment, { ...shared, uOutside: slot(), uFrost: slot(0), uFly: slot(this.flies) });
     this.want = { rain: 0, snow: 0 };
-    this.season = null;         // какое время года попросили
-    this.next = null;           // картинка, которая сейчас проявляется
+    this.season = null;         // which season was asked for
+    this.next = null;           // the picture that is fading in right now
     this.frost = 0;
-    this.age = 1;               // сколько секунд назад рисовали двор
+    this.age = 1;               // how many seconds ago the yard was drawn
   }
 
   get texture() { return this.view?.texture; }
-  /** Есть ли уже что показывать. */
+  /** Is there anything to show yet. */
   get ready() { return !!(this.view && this.backdrop.uniforms.uNow.value); }
 
   async setSeason(season) {
     if (season === this.season) return;
     this.season = season;
     const texture = await loadPicture(season);
-    if (this.season !== season) { texture.dispose(); return; }      // пока грузили, выбрали другое
+    if (this.season !== season) { texture.dispose(); return; }      // another one was chosen while this one was loading
     const u = this.backdrop.uniforms, first = !u.uNow.value;
-    if (this.next) this.#settle();                                  // прошлая ещё проявлялась: сразу ставим её
+    if (this.next) this.#settle();                                  // the previous one was still fading in: put it in place right away
     this.next = { texture, season };
     u.uNext.value = texture; u.uGainNext.value.fromArray(LOOK[season].gain); u.uBlend.value = 0;
     if (first) this.#settle();
@@ -65,7 +65,7 @@ export class YardWindow {
 
   setWeather(weather) { this.want = { rain: weather === 'rain' ? 1 : 0, snow: weather === 'snow' ? 1 : 0 }; }
 
-  /** Проявилась: теперь это основная картинка. */
+  /** It has faded in: now this is the main picture. */
   #settle() {
     const u = this.backdrop.uniforms, first = !u.uNow.value;
     u.uNow.value?.dispose();
@@ -74,7 +74,7 @@ export class YardWindow {
     if (first) { u.uLife.value.fromArray(LOOK[this.shown].life); this.frost = LOOK[this.shown].frost; u.uRain.value = this.want.rain; u.uSnow.value = this.want.snow; }
   }
 
-  /** Сколько точек экрана занимает стекло. */
+  /** How many pixels of the screen the glass takes. */
   resize(width, height) {
     this.raw?.dispose(); this.view?.dispose();
     const w = Math.max(8, Math.round(width)), h = Math.max(8, Math.round(height)), format = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter };
@@ -87,11 +87,11 @@ export class YardWindow {
     if (!this.ready) return;
     const u = this.backdrop.uniforms, look = LOOK[this.next?.season ?? this.shown], ease = 1 - Math.exp(-seconds / 0.9);
     u.uTime.value = time;
-    // шейдеры делят эти значения, поэтому меняем их один раз
+    // the shaders share these values, so we change them once
     for (const [name, value] of [['uRain', this.want.rain], ['uSnow', this.want.snow]]) {
       const slotValue = u[name];
       slotValue.value += (value - slotValue.value) * ease;
-      if (Math.abs(value - slotValue.value) < 0.02) slotValue.value = value;       // дошло: лишнее шейдер больше не считает
+      if (Math.abs(value - slotValue.value) < 0.02) slotValue.value = value;       // it has arrived: the shader does not compute the extra part any more
     }
     look.life.forEach((v, i) => {
       const k = 'xyzw'[i], life = u.uLife.value;
@@ -104,17 +104,17 @@ export class YardWindow {
 
     this.glass.uniforms.uOutside.value = this.raw.texture;
     this.glass.uniforms.uFrost.value = this.frost * (1 - u.uRain.value);
-    // двор, тучи и дым меняются медленно: хватает десяти раз в секунду. Чаще — только пока меняется погода или время года
+    // the yard, the clouds and the smoke change slowly: ten times a second is enough. More often only while the weather or the season is changing
     const changing = u.uRain.value !== this.want.rain || u.uSnow.value !== this.want.snow;
     this.age += seconds;
     if (this.age > (this.next ? 0 : changing ? 0.05 : 0.095)) { this.age = 0; this.#draw(this.backdrop, this.raw); }
     this.#draw(this.glass, this.view);
   }
 
-  /** Светлячки кружат над травой и мигают. Места считаем здесь: их одиннадцать, а точек в окне сотня тысяч. */
+  /** Fireflies circle above the grass and blink. Their places are computed here: there are eleven of them and a hundred thousand pixels in the window. */
   #fly(time) {
     this.flies.forEach((fly, i) => {
-      const a = i * 0.618 % 1, b = i * 0.755 % 1, c = i * 0.570 % 1, t = time * (0.10 + 0.08 * a) + b * 40;    // у каждого свои место и ритм
+      const a = i * 0.618 % 1, b = i * 0.755 % 1, c = i * 0.570 % 1, t = time * (0.10 + 0.08 * a) + b * 40;    // each one has its own place and rhythm
       fly.set(
         0.14 + 0.72 * a + 0.084 * Math.sin(t * 1.7) + 0.042 * Math.sin(t * 3.1),
         0.10 + 0.26 * c + 0.035 * Math.sin(t * 2.3) + 0.020 * Math.cos(t * 4.1),

@@ -1,4 +1,4 @@
-// Пламя: гоняет шейдеры из flames.glsl.js по кругу, один шаг на кадр.
+// The flames: runs the shaders from flames.glsl.js in a circle, one step per frame.
 
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -6,12 +6,12 @@ import { fullscreenVertex } from '../scene/bake.glsl.js';
 import * as glsl from './flames.glsl.js';
 
 export const LAYERS = 3;
-const FLOW = 160;       // клеток на слой для скорости: этого хватает, она плавная
-const HEAT = 448;       // клеток на слой для жара: здесь важны тонкие языки
-const BURNERS = 24;     // должно совпадать с BURNERS в flames.glsl.js
+const FLOW = 160;       // cells per layer for velocity: enough, because it is smooth
+const HEAT = 448;       // cells per layer for heat: thin tongues matter here
+const BURNERS = 24;     // must match BURNERS in flames.glsl.js
 const STEP = 1 / 60;
 
-/** Пара текстур: из одной читаем, в другую пишем, потом меняем местами. */
+/** A pair of textures: read from one, write to the other, then swap them. */
 function pair(width, height) {
   const make = () => new THREE.WebGLRenderTarget(width, height, {
     type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
@@ -20,11 +20,11 @@ function pair(width, height) {
 }
 
 export class Flames {
-  /** size — ширина и высота области огня в метрах; burners — откуда бьёт пламя (см. themes/hearth.js). */
+  /** size: width and height of the fire area in meters; burners: where the flames come from (see themes/hearth.js). */
   constructor(renderer, noiseTexture, size) {
     this.renderer = renderer;
     this.size = size;
-    this.time = 40 + Math.random() * 500;     // чтобы огонь каждый раз разгорался по-новому
+    this.time = 40 + Math.random() * 500;     // so that the fire flares up differently every time
     this.rest = 0;
     this.velocity = pair(FLOW * LAYERS, FLOW);
     this.pressure = pair(FLOW * LAYERS, FLOW);
@@ -58,7 +58,7 @@ export class Flames {
     this.quad = new FullScreenQuad();
   }
 
-  /** Откуда бьёт пламя: список { x, y, rx, ry, layer, power }. */
+  /** Where the flames come from: a list of { x, y, rx, ry, layer, power }. */
   setBurners(list) {
     for (let i = 0; i < BURNERS; i++) {
       const b = list[i];
@@ -76,7 +76,7 @@ export class Flames {
     this.quad.render(this.renderer);
   }
 
-  /** Прожить seconds секунд. intensity — ползунок «Flame intensity»: 0.1 … 2. */
+  /** Live through this many seconds. intensity: the "Flame intensity" slider, 0.1 … 2. */
   update(seconds, intensity) {
     const u = this.passes.heat.uniforms;
     u.uPower.value = 1.3 * Math.pow(intensity, 0.4);
@@ -98,6 +98,6 @@ export class Flames {
     this.#run('heat', heat.write, { uVelocity: velocity.read, uHeat: heat.read }); heat.swap();
   }
 
-  /** Готовое пламя для кадра: r — жар, b — возраст газа. Три слоя лежат рядом. */
+  /** Finished flames for the frame: r is heat, b is the age of the gas. The three layers sit side by side. */
   get texture() { return this.shown.texture; }
 }
