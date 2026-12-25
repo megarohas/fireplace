@@ -7,6 +7,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { fullscreenVertex } from '../scene/bake.glsl.js';
 import { pass, slot, target } from './passes.js';
 import * as glsl from './compose.glsl.js';
+import { toneTable } from './tone.js';
 
 const HALOS = 6; // сколько ступенек у свечения: больше — шире ореол
 
@@ -16,6 +17,7 @@ export class View {
     this.renderer = renderer;
     this.quad = new FullScreenQuad();
     this.light = target(3, 1);
+    this.recorded = recorded; this.turn = false;
     const mode = recorded ? glsl.RECORDED : glsl.LIVE, tune = () => slot(new THREE.Vector3(1, 1, 0));
     this.first = recorded ? 4 : 2;        // во сколько раз уменьшаем картинку для первой ступеньки свечения
     this.steps = recorded ? HALOS - 1 : HALOS;
@@ -36,7 +38,7 @@ export class View {
     this.down = pass(glsl.downFragment, { uSource: slot(), uTexel: slot(new THREE.Vector2()), uFirst: slot(0) });
     this.up = pass(glsl.upFragment, { uSource: slot(), uBase: slot(), uTexel: slot(new THREE.Vector2()), uMix: slot(0.62) });
     this.final = pass(glsl.finalFragment, {
-      uScene: slot(), uBloom: slot(), uExposure: slot(1), uBloomAmount: slot(0.085), uTime: slot(0), uAspect: slot(1), uFade: slot(1),
+      uScene: slot(), uBloom: slot(), uTone: slot(toneTable()), uExposure: slot(1), uBloomAmount: slot(0.085), uTime: slot(0), uAspect: slot(1), uFade: slot(1),
     });
   }
 
@@ -86,24 +88,24 @@ export class View {
     this.#draw(scene, frame);
     for (const e of extras) e.render(renderer, frame);
 
-    let from = frame;
-    halos.forEach((t, i) => {
-      const step = i ? 1 : this.first / 2;
+    // свечение мягкое и меняется плавно, поэтому в записи делаем его в два приёма: кадр вниз, кадр обратно вверх
+    this.turn = !this.turn;
+    if (!this.recorded || this.turn) halos.forEach((t, i) => {
+      const from = i ? halos[i - 1] : frame, step = i ? 1 : this.first / 2;
       down.uniforms.uSource.value = from.texture;
       down.uniforms.uTexel.value.set(step / from.width, step / from.height);
       down.uniforms.uFirst.value = i === 0 ? 1 : 0;
       this.#draw(down, t);
-      from = t;
     });
-    for (let i = this.steps - 2; i >= 0; i--) {
+    if (!this.recorded || !this.turn) for (let i = this.steps - 2; i >= 0; i--) {
+      const from = back[i + 1] ?? halos[i + 1];
       up.uniforms.uSource.value = from.texture; up.uniforms.uBase.value = halos[i].texture;
       up.uniforms.uTexel.value.set(1 / from.width, 1 / from.height);
       this.#draw(up, back[i]);
-      from = back[i];
     }
 
     const f = final.uniforms;
-    f.uScene.value = frame.texture; f.uBloom.value = from.texture;
+    f.uScene.value = frame.texture; f.uBloom.value = back[0].texture;
     f.uExposure.value = look.exposure; f.uFade.value = look.fade; f.uTime.value = time;
     this.#draw(final, null);
   }

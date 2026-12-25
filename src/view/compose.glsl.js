@@ -1,19 +1,26 @@
 // Сборка кадра: просчитанная комната + живое пламя + угли, потом свечение и цветокоррекция.
 
 import { filmGas, recordedScene } from '../recorded/recording.glsl.js';
+import { toneRead } from './tone.js';
 
 const head = /* glsl */ `
 precision highp float;
 precision highp sampler3D;
 `;
 
+/** Цвету хватает половинной точности, а чипы телефонов и приставок считают её быстрее. Координаты и время помечены highp. */
+const soft = /* glsl */ `
+precision mediump float;
+precision mediump sampler3D;
+`;
+
 /** Цвет пламени по жару. Снизу вверх: тёмно-красный → оранжевый → жёлтый → почти белый. */
 const flameColor = /* glsl */ `
 vec3 flameColor(vec4 gas) {
-  float h = max(gas.r, 1e-5);                            // не ровно ноль: pow(0, 1.5) на видеочипах Mali даёт «не число»
-  vec3 c = vec3(1.00, 0.20, 0.022) * pow(h, 1.5) * 2.4;
-  c += vec3(1.00, 0.48, 0.085) * pow(max(h - 0.22, 0.0), 1.8) * 7.5;
-  c += vec3(1.00, 0.76, 0.34) * pow(max(h - 0.62, 0.0), 2.0) * 15.0;
+  float h = max(gas.r, 1e-3), white = max(h - 0.62, 0.0);  // не ровно ноль: 0 в степени 1.5 на видеочипах Mali даёт «не число»
+  vec3 c = vec3(1.00, 0.20, 0.022) * h * sqrt(h) * 2.4;
+  c += vec3(1.00, 0.48, 0.085) * pow(max(h - 0.22, 1e-3), 1.8) * 7.5;
+  c += vec3(1.00, 0.76, 0.34) * white * white * 15.0;
   float soot = smoothstep(0.0, 0.085, gas.b);            // у полена газ ещё прозрачный, чуть синеватый
   return c * mix(0.22, 1.0, soot) + vec3(0.015, 0.035, 0.12) * h * (1.0 - soot) * 0.5;
 }
@@ -142,13 +149,13 @@ void main() {
 
 /** Два режима: у каждого свой способ читать пламя и свет комнаты, всё остальное общее. */
 export const LIVE = { probe: head + flameColor + liveGas + probe, scene: head + flameColor + liveScene };
-export const RECORDED = { probe: head + flameColor + filmGas + probe, scene: head + flameColor + filmGas + recordedScene };
+export const RECORDED = { probe: head + flameColor + filmGas + probe, scene: soft + flameColor + filmGas + recordedScene };
 
 /** Свечение: уменьшаем картинку по ступенькам… */
-export const downFragment = head + /* glsl */ `
-in vec2 vUv;
+export const downFragment = soft + /* glsl */ `
+in highp vec2 vUv;
 uniform sampler2D uSource;
-uniform vec2 uTexel;
+uniform highp vec2 uTexel;
 uniform float uFirst;
 out vec4 outColor;
 vec3 s(float x, float y) {
@@ -166,10 +173,10 @@ void main() {
 `;
 
 /** …и собираем обратно: каждая ступенька даёт ореол своего размера. */
-export const upFragment = head + /* glsl */ `
-in vec2 vUv;
+export const upFragment = soft + /* glsl */ `
+in highp vec2 vUv;
 uniform sampler2D uSource, uBase;
-uniform vec2 uTexel;
+uniform highp vec2 uTexel;
 uniform float uMix;
 out vec4 outColor;
 vec3 s(float x, float y) { return textureLod(uSource, vUv + vec2(x, y) * uTexel, 0.0).rgb; }
@@ -181,29 +188,18 @@ void main() {
 `;
 
 /** Последний шаг: свечение, яркость, плёночная кривая, виньетка и лёгкое зерно. */
-export const finalFragment = head + /* glsl */ `
-in vec2 vUv;
+export const finalFragment = soft + toneRead + /* glsl */ `
+in highp vec2 vUv;
 uniform sampler2D uScene, uBloom;
-uniform float uExposure, uBloomAmount, uTime, uAspect, uFade;
+uniform highp float uTime;
+uniform float uExposure, uBloomAmount, uAspect, uFade;
 out vec4 outColor;
-
-// Плёночная кривая ACES (приближение Стивена Хилла): яркий огонь уходит в жёлтый и белый,
-// а не обрезается плоским пятном
-vec3 film(vec3 c) {
-  c = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * c;
-  c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081);
-  return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c, 0.0, 1.0);
-}
-float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-
 void main() {
   vec3 c = mix(textureLod(uScene, vUv, 0.0).rgb, textureLod(uBloom, vUv, 0.0).rgb, uBloomAmount);
   vec2 v = (vUv - vec2(0.5, 0.46)) * vec2(min(uAspect, 1.9) / 1.6, 1.0);
   c *= 1.0 - 0.62 * smoothstep(0.32, 0.98, length(v));
-  c = film(c * uExposure * uFade);
-  c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   // зерно в полступеньки яркости убирает полосы на плавных тенях
-  float g = grain(gl_FragCoord.xy + fract(uTime * 7.31) * 61.0) + grain(gl_FragCoord.yx + 17.0 + fract(uTime * 3.17) * 47.0) - 1.0;
-  outColor = vec4(c + g / 255.0, 1.0);
+  float g = fract(dot(gl_FragCoord.xy, vec2(0.75487767, 0.56984029)) + uTime * 7.31) - 0.5;
+  outColor = vec4(develop(c * uExposure * uFade) + g / 255.0, 1.0);
 }
 `;

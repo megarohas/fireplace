@@ -23,11 +23,11 @@ void main() {
 export const filmGas = /* glsl */ `
 uniform sampler2D uHeat;
 uniform vec3 uTune;                 // сила огня: высота языков, жар и сколько его отнять у верхушек (см. film.js)
-vec4 gas(int layer, vec2 p) {
+vec4 gas(int layer, highp vec2 p) {
   p.y /= uTune.x;
   if (p.y >= 0.995) return vec4(0.0);
   const float SOOT = ${(FILM.soot / (FILM.cells + FILM.soot)).toFixed(5)}, SMALL = ${(FILM.soot / FILM.cells).toFixed(5)};
-  float x = (clamp(p.x, 0.004, 0.996) + float(layer)) / 3.0;
+  highp float x = (clamp(p.x, 0.004, 0.996) + float(layer)) / 3.0;
   float heat = textureLod(uHeat, vec2(x, SOOT + (1.0 - SOOT) * max(p.y, 0.002)), 0.0).r;
   heat = max(heat - 0.02, 0.0) / 0.98;                // чёрный в видео не совсем чёрный
   if (heat <= 0.0) return vec4(0.0);
@@ -40,22 +40,23 @@ vec4 gas(int layer, vec2 p) {
 
 /** Сборка кадра: свет комнаты дышит вместе с огнём из видео. */
 export const recordedScene = /* glsl */ `
-in vec2 vUv;
+in highp vec2 vUv;
 flat in vec3 vFire;                 // яркость трёх третей пламени
 uniform sampler2D uPicture[3];      // см. packFragment
 uniform sampler3D uNoise;
-uniform vec4 uRect[3];              // где на экране лежит каждый слой пламени
+uniform highp vec4 uRect[3];        // где на экране лежит каждый слой пламени
 uniform vec2 uRange;                // чему равен белый в свете огня и в неподвижном
-uniform float uTime, uAspect, uFlame, uEmbers, uFlash, uStill;
+uniform highp float uTime;
+uniform float uAspect, uFlame, uEmbers, uFlash, uStill;
 uniform vec3 uFireTint, uEmberTint;
 uniform sampler2D uYard;            // живой вид за окном
-uniform vec4 uGlass;
+uniform highp vec4 uGlass;
 out vec4 outColor;
 
-float n(vec3 p) { return textureLod(uNoise, p, 0.0).r; }
+float n(highp vec3 p) { return textureLod(uNoise, p, 0.0).r; }
 
 vec3 flame(int layer) {
-  vec2 p = (vUv - uRect[layer].xy) / uRect[layer].zw;
+  highp vec2 p = (vUv - uRect[layer].xy) / uRect[layer].zw;
   if (p.x <= 0.004 || p.x >= 0.996 || p.y <= 0.0 || p.y >= 1.0) return vec3(0.0);
   vec4 g = gas(layer, p);
   g.r *= smoothstep(0.0, 0.06, p.x) * smoothstep(1.0, 0.94, p.x) * smoothstep(1.0, 0.85, p.y / min(uTune.x, 1.0));
@@ -64,19 +65,20 @@ vec3 flame(int layer) {
 
 void main() {
   vec4 a = textureLod(uPicture[0], vUv, 0.0), b = textureLod(uPicture[1], vUv, 0.0), m = textureLod(uPicture[2], vUv, 0.0);
-  vec3 light = a.rgb * a.rgb * a.rgb * uRange.x, still = b.rgb * b.rgb * b.rgb * uRange.y;
 
   float glow = uEmbers * 0.9;
   if (m.r + m.g > 0.03)             // угли дышат: жар медленно перетекает с места на место
     glow = uEmbers * (0.55 + 0.9 * n(vec3(vUv.x * uAspect * 0.30, vUv.y * 0.30, uTime * 0.010)) * n(vec3(vUv.x * uAspect * 1.1, vUv.y * 1.1, uTime * 0.026)) * 2.0);
 
   float middle = max(1.0 - a.a - b.a - m.r, 0.0);
-  vec3 color = light * ((a.a * vFire.x + middle * vFire.y + b.a * vFire.z) * uFireTint + m.r * glow * 2.6 * uEmberTint) + still * uStill;
+  // яркость на картинках записана кубическим корнем; порядок умножения важен: очень маленькие числа половинная точность теряет
+  vec3 fire = (a.a * vFire.x + middle * vFire.y + b.a * vFire.z) * uFireTint + m.r * glow * 2.6 * uEmberTint;
+  vec3 color = a.rgb * a.rgb * (a.rgb * fire * uRange.x) + b.rgb * b.rgb * (b.rgb * uStill * uRange.y);
 
   float hotSpot = m.g * glow * (1.0 + uFlash);
   color += vec3(1.0, 0.17, 0.018) * hotSpot * 1.9 + vec3(1.0, 0.50, 0.11) * hotSpot * hotSpot * 1.5;
 
-  vec2 g = (vUv - uGlass.xy) / max(uGlass.zw, vec2(1e-5));
+  highp vec2 g = (vUv - uGlass.xy) / max(uGlass.zw, vec2(1e-5));
   if (m.b > 0.0 && uGlass.z > 0.0 && max(abs(g.x - 0.5), abs(g.y - 0.5)) < 0.53)
     color += textureLod(uYard, clamp(g, 0.002, 0.998), 0.0).rgb * m.b;
 
