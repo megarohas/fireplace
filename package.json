@@ -4,6 +4,7 @@
   "version": "1.0.2",
   "description": "Fullscreen fireplace for Mac, Windows, Android and Android TV",
   "author": "megarohas",
+  "license": "MIT",
   "private": true,
   "main": "main.js",
   "scripts": {
@@ -42,6 +43,8 @@
       "renderer.js",
       "src/**",
       "assets/**",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
       "!node_modules/three/src/**",
       "!node_modules/three/build/*.{min.js,cjs}",
       "!node_modules/three/build/three.{webgpu,tsl,nodes}*",
@@ -61,7 +64,17 @@
       "category": "public.app-category.lifestyle",
       "icon": "build/icon.png",
       "identity": null,
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "extraResources": [
+        {
+          "from": "node_modules/electron/dist",
+          "to": "licenses",
+          "filter": [
+            "LICENSE",
+            "LICENSES.chromium.html"
+          ]
+        }
+      ]
     },
     "win": {
       "icon": "build/icon.png"

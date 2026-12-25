@@ -21,7 +21,7 @@ if [ -x /usr/libexec/java_home ]; then JAVA_HOME=$(/usr/libexec/java_home -v 17)
 rm -rf "$OUT" && mkdir -p "$OUT/www" "$OUT/classes"
 
 # the page: the same files as on a computer, and only the needed parts of the libraries
-cp index.html style.css renderer.js "$OUT/www/"
+cp index.html style.css renderer.js LICENSE THIRD_PARTY_NOTICES.md "$OUT/www/"
 cp -R src assets "$OUT/www/"
 for f in three/build/three.module.js three/build/three.core.js three/examples/jsm/postprocessing/Pass.js \
          three/examples/jsm/math/ImprovedNoise.js three-mesh-bvh/build/index.module.js; do
