@@ -6,6 +6,11 @@ import { Room, noiseVolume } from '../src/scene/bake.js';
 import { fullscreenVertex } from '../src/scene/bake.glsl.js';
 import { buildYard, LIGHT, SEASONS, VIEW } from '../src/yard/scene.js';
 import { TILE, TILES, RANGE } from '../src/yard/picture.js';
+import { SceneKit } from '../src/scene/kit.js';
+import { Flames, LAYERS } from '../src/fire/flames.js';
+import { THEMES } from '../src/themes/index.js';
+import { BURNERS, FIRE_LIGHTS, FLAME_SIZE, PLANES } from '../src/themes/hearth.js';
+import { FILM, MASTER } from '../src/recorded/format.js';
 
 const { ipcRenderer } = require('electron');
 const query = new URLSearchParams(location.search), wanted = (query.get('jobs') || '').split(',').filter(Boolean);
@@ -77,6 +82,87 @@ const jobs = {
       await save(`yard/${season}.webp`, w * 3, h * 2, pieces, 0.9);
       room.dispose();
     }
+  },
+
+  /** Комнаты для режима Recorded: свет разложен по картинкам, какие — см. src/recorded/format.js. */
+  async rooms() {
+    const { x, bottom, top, scale } = MASTER, w = Math.round(x * 2 * scale), h = Math.round((top - bottom) * scale);
+    for (const [name, theme] of Object.entries(THEMES)) {
+      const kit = new SceneKit(theme.seed ?? 7), room = new Room(renderer, noise);
+      theme.build(kit);
+      room.setScene(kit, { planes: PLANES, fire: FIRE_LIGHTS, ...theme.light });
+      await trace(room, w, h, { eye: theme.view.eye, center: [0, (top + bottom) / 2], half: [x, (top - bottom) / 2], planes: PLANES }, 220);
+
+      const head = 'uniform sampler2D t[5]; uniform vec2 uRange;', t = { t: { value: room.target.textures }, uRange: { value: new THREE.Vector2(1, 1) } };
+      const all = 'vec3 a = texture(t[0], vUv).rgb, b = texture(t[1], vUv).rgb, c = texture(t[2], vUv).rgb, d = texture(t[3], vUv).rgb, sum = a + b + c + d;';
+      // за белый цвет берём яркость, которую превышает одна точка из пяти тысяч
+      const peak = (code) => {
+        const { data } = read(1024, 512, `${head} void main() { ${all} vec3 v = ${code}; outColor = vec4(vec3(log2(max(v.r, max(v.g, v.b)) + 1e-4) / 28.0 + 0.5), 1.0); }`, t);
+        const values = data.filter((v, i) => i % 4 === 0).sort();
+        return 2 ** ((values[Math.floor(values.length * 0.9998)] / 255 - 0.5) * 28);
+      };
+      const range = [peak('sum'), peak('texture(t[4], vUv).rgb')].map((v) => +v.toPrecision(3));
+      t.uRange.value.fromArray(range);
+      // ещё более яркое приглушаем целиком, а не по каналам: иначе белая свеча стала бы зеленоватой
+      const root = (v) => `vec3 v = ${v}; outColor = vec4(pow(max(v, 0.0) / max(1.0, max(v.r, max(v.g, v.b))), vec3(1.0 / 3.0)), 1.0);`;
+      await save(`rooms/${name}/light.webp`, w, h, [[read(w, h, `${head} void main() { ${all} ${root('sum / uRange.x')} }`, t), 0, 0]], 0.9);
+      await save(`rooms/${name}/still.webp`, w, h, [[read(w, h, `${head} void main() { ${root('texture(t[4], vUv).rgb / uRange.y')} }`, t), 0, 0]], 0.9);
+      const [w2, h2] = [w / 2, h / 2].map(Math.round);
+      await save(`rooms/${name}/share.webp`, w2, h2, [[read(w2, h2, `${head} void main() { ${all}
+        vec3 k = vec3(0.3, 0.6, 0.1); outColor = vec4(vec3(dot(a, k), dot(c, k), dot(d, k)) / max(dot(sum, k), 1e-6), 1.0); }`, t), 0, 0]], 0.92);
+      // качество 1 — без потерь: у масок важен каждый край
+      await save(`rooms/${name}/mask.webp`, w, h, [[read(w, h, `${head} void main() {
+        outColor = vec4((texture(t[0], vUv).a + texture(t[1], vUv).a + texture(t[2], vUv).a) / 3.0, texture(t[3], vUv).a, texture(t[4], vUv).a, 1.0); }`, t), 0, 0]], 1);
+      const info = { range, glass: kit.glass, sprites: kit.sprites.map((s) => ({ ...s, at: s.at.map((v) => +v.toFixed(4)) })) };
+      await ipcRenderer.invoke('save', `rooms/${name}/room.json`, new TextEncoder().encode(JSON.stringify(info)).buffer);
+      console.log(`  ${name}: белый свет огня ${range[0]}, неподвижный ${range[1]}`);
+      room.dispose();
+    }
+  },
+
+  /** Минута огня для режима Recorded: кадры симуляции → чёрно-белое видео, см. src/recorded/format.js. */
+  async fire() {
+    const { cells, soot, fps, heat } = FILM, seconds = Math.max(6, FILM.seconds * quick), count = Math.round(seconds * fps), blend = Math.round(FILM.blend * fps);
+    const w = cells * LAYERS, h = cells + soot, flames = new Flames(renderer, noise, FLAME_SIZE);
+    flames.setBurners(BURNERS); flames.time = 137;
+    flames.passes.shutter.uniforms.uShutter.value = 1.5;          // кадров вдвое меньше, чем шагов: выдержка длиннее
+    for (let i = 0; i < 240; i++) flames.update(1 / 60, 1);
+
+    // в каждой точке — четыре соседних серых точки видео: так данных вчетверо меньше
+    const target = new THREE.WebGLRenderTarget(w / 4, h, { depthBuffer: false }), pixels = new Uint8Array(w * h);
+    const material = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: fullscreenVertex, depthTest: false, uniforms: { uHeat: { value: null } },
+      fragmentShader: `precision highp float; out vec4 outColor; uniform sampler2D uHeat;
+        const float W = ${w}.0, CELLS = ${cells}.0, SOOT = ${soot}.0;
+        float at(float x) {
+          float y = floor(gl_FragCoord.y);                          // видео идёт сверху вниз
+          if (y < CELLS) return sqrt(clamp(texture(uHeat, vec2((x + 0.5) / W, 1.0 - (y + 0.5) / CELLS)).r / ${heat.toFixed(2)}, 0.0, 1.0)) * 0.98 + 0.02;
+          float small = W * SOOT / CELLS; y -= CELLS;
+          if (x < small) {                                           // возраст газа, где он есть
+            vec2 g = texture(uHeat, vec2((x + 0.5) / small, 1.0 - (y + 0.5) / SOOT)).rb;
+            return clamp(g.y / 0.085, 0.0, 1.0);
+          }
+          return floor((x - small) / (W - small) * 16.0) / 15.0;     // серая лесенка: по ней проверяем, не исказило ли видео яркость
+        }
+        void main() { float x = floor(gl_FragCoord.x) * 4.0; outColor = vec4(at(x), at(x + 1.0), at(x + 2.0), at(x + 3.0)); }`,
+    });
+    const shoot = () => {
+      flames.update(1 / fps, 1);
+      material.uniforms.uHeat.value = flames.texture; quad.material = material;
+      renderer.setRenderTarget(target); quad.render(renderer);
+      renderer.readRenderTargetPixels(target, 0, 0, w / 4, h, pixels);
+      return pixels;
+    };
+    // начало придерживаем: в конце фильма последние кадры переливаются в эти первые, и петли не видно
+    const start = Array.from({ length: blend }, () => shoot().slice());
+    await ipcRenderer.invoke('video-start', 'fire.mp4', { width: w, height: h, fps });
+    for (let i = blend; i < count; i++) await ipcRenderer.invoke('video-frame', shoot());
+    for (let i = 0; i < blend; i++) {
+      const frame = shoot().slice(), k = (i + 0.5) / blend, out = Math.sqrt(1 - k), come = Math.sqrt(k);
+      for (let p = 0; p < frame.length; p++) frame[p] = p < w * cells ? Math.max(frame[p] * out, start[i][p] * come) : frame[p] * (1 - k) + start[i][p] * k;
+      await ipcRenderer.invoke('video-frame', frame);
+    }
+    await ipcRenderer.invoke('video-end');
   },
 };
 

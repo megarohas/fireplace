@@ -1,5 +1,7 @@
 // Сборка кадра: просчитанная комната + живое пламя + угли, потом свечение и цветокоррекция.
 
+import { filmGas, recordedScene } from '../recorded/recording.glsl.js';
+
 const head = /* glsl */ `
 precision highp float;
 precision highp sampler3D;
@@ -17,13 +19,18 @@ vec3 flameColor(vec4 gas) {
 }
 `;
 
+/** Пламя из симуляции: p — место в слое, 0..1. (Из видео его читает filmGas.) */
+const liveGas = /* glsl */ `
+uniform sampler2D uHeat;
+vec4 gas(int layer, vec2 p) { return textureLod(uHeat, vec2((p.x + float(layer)) / 3.0, p.y), 0.0); }
+`;
+
 /**
  * Сколько света даёт каждая треть пламени прямо сейчас. Результат — три пикселя:
  * левый, средний, правый. Плавно догоняет настоящее значение, чтобы свет не дёргался.
  */
-export const probeFragment = head + flameColor + /* glsl */ `
+const probe = /* glsl */ `
 in vec2 vUv;
-uniform sampler2D uHeat;
 out vec4 outColor;
 void main() {
   float third = floor(vUv.x * 3.0), sum = 0.0;
@@ -32,7 +39,7 @@ void main() {
       for (int x = 0; x < 6; x++) {
         // пламя занимает середину области, от 0.2 до 0.8 её ширины
         vec2 p = vec2(0.2 + (third + (float(x) + 0.5) / 6.0) * 0.2, (float(y) + 0.5) / 14.0 * 0.75);
-        vec3 c = flameColor(textureLod(uHeat, vec2((p.x + float(layer)) / 3.0, p.y), 0.0));
+        vec3 c = flameColor(gas(layer, p));
         sum += min(dot(c, vec3(0.35, 0.55, 0.1)), 4.0);
       }
   outColor = vec4(sum / 252.0, 0.0, 0.0, 1.0);
@@ -56,7 +63,7 @@ void main() {
 }
 `;
 
-export const sceneFragment = head + flameColor + /* glsl */ `
+const liveScene = /* glsl */ `
 in vec2 vUv;
 flat in vec3 vFire;                 // яркость трёх третей пламени
 uniform sampler2D uLayer[5];        // слои света, см. начало bake.glsl.js
@@ -132,6 +139,10 @@ void main() {
   outColor = vec4(color, 1.0);
 }
 `;
+
+/** Два режима: у каждого свой способ читать пламя и свет комнаты, всё остальное общее. */
+export const LIVE = { probe: head + flameColor + liveGas + probe, scene: head + flameColor + liveScene };
+export const RECORDED = { probe: head + flameColor + filmGas + probe, scene: head + flameColor + filmGas + recordedScene };
 
 /** Свечение: уменьшаем картинку по ступенькам… */
 export const downFragment = head + /* glsl */ `

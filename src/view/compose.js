@@ -11,17 +11,23 @@ import * as glsl from './compose.glsl.js';
 const HALOS = 6; // сколько ступенек у свечения: больше — шире ореол
 
 export class View {
-  constructor(renderer, noise) {
+  /** recorded — комната и огонь из записи, иначе живые. */
+  constructor(renderer, noise, recorded) {
     this.renderer = renderer;
     this.quad = new FullScreenQuad();
     this.light = target(3, 1);
-    this.probe = pass(glsl.probeFragment, { uHeat: slot() }, fullscreenVertex, {
+    const mode = recorded ? glsl.RECORDED : glsl.LIVE, tune = () => slot(new THREE.Vector2(1, 1));
+    this.first = recorded ? 4 : 2;        // во сколько раз уменьшаем картинку для первой ступеньки свечения
+    this.steps = recorded ? HALOS - 1 : HALOS;
+    this.probe = pass(mode.probe, { uHeat: slot(), uTune: tune() }, fullscreenVertex, {
       transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
-      blendAlpha: 0.22, // доля нового значения за кадр: меньше — свет плавнее, больше — нервнее
+      // доля нового значения за кадр: меньше — свет плавнее, больше — нервнее; в записи кадров вдвое меньше
+      blendAlpha: recorded ? 0.39 : 0.22,
     });
-    this.scene = pass(glsl.sceneFragment, {
+    this.scene = pass(mode.scene, {
       uProbe: slot(this.light.texture), uGain: slot(1), uHeat: slot(), uNoise: slot(noise),
-      uLayer: slot([]), uDraft: slot([]), uSoft: slot(1),
+      uLayer: slot([]), uDraft: slot([]), uSoft: slot(1),                        // свет комнаты: режим Live
+      uPicture: slot([]), uRange: slot(new THREE.Vector2()), uTune: tune(),       // и режим Recorded
       uRect: slot([new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]),
       uTime: slot(0), uAspect: slot(1), uFlame: slot(1.15), uEmbers: slot(1), uFlash: slot(0), uStill: slot(1),
       uYard: slot(), uGlass: slot(new THREE.Vector4()),
@@ -39,10 +45,11 @@ export class View {
     [this.frame, ...(this.halos || []), ...(this.back || [])].forEach((t) => t?.dispose());
     this.frame = target(width, height);
     this.halos = []; this.back = [];
-    for (let i = 0, w = width, h = height; i < HALOS; i++) {
-      w = Math.round(w / 2); h = Math.round(h / 2);
+    for (let i = 0, w = width, h = height; i < this.steps; i++) {
+      const k = i ? 2 : this.first;
+      w = Math.round(w / k); h = Math.round(h / k);
       this.halos.push(target(w, h));
-      if (i < HALOS - 1) this.back.push(target(w, h));
+      if (i < this.steps - 1) this.back.push(target(w, h));
     }
     const u = this.scene.uniforms;
     u.uAspect.value = this.final.uniforms.uAspect.value = width / height;
@@ -64,39 +71,39 @@ export class View {
   }
 
   /**
-   * Нарисовать кадр. room — просчитанная комната из bake.js, flames — симуляция, yard — вид за окном,
+   * Нарисовать кадр. source — откуда брать комнату и огонь (live.js или recording.js), yard — вид за окном,
    * extras — объекты поверх сцены (искры, огоньки), look — яркости (см. stage.js).
    */
-  render({ room, flames, yard, extras = [], time, look }) {
+  render({ source, yard, extras = [], time, look }) {
     const { renderer, scene, down, up, final, halos, back, frame } = this;
-    this.probe.uniforms.uHeat.value = flames.texture;
+    const u = scene.uniforms;
+    source.feed(this.probe.uniforms, u);
+    this.probe.uniforms.uHeat.value = u.uHeat.value = source.heat;
     this.#draw(this.probe, this.light);
 
-    const u = scene.uniforms;
-    u.uLayer.value = room.target.textures; u.uDraft.value = room.draft.textures; u.uSoft.value = room.soft;
-    u.uHeat.value = flames.texture;
     u.uYard.value = yard ?? null; u.uGlass.value.copy(this.glass); if (!yard) u.uGlass.value.z = 0;
     u.uTime.value = time; u.uGain.value = look.fire; u.uEmbers.value = look.embers; u.uFlash.value = look.flash; u.uStill.value = look.still;
     this.#draw(scene, frame);
     for (const e of extras) e.render(renderer, frame);
 
-    let source = frame;
+    let from = frame;
     halos.forEach((t, i) => {
-      down.uniforms.uSource.value = source.texture;
-      down.uniforms.uTexel.value.set(1 / source.width, 1 / source.height);
+      const step = i ? 1 : this.first / 2;
+      down.uniforms.uSource.value = from.texture;
+      down.uniforms.uTexel.value.set(step / from.width, step / from.height);
       down.uniforms.uFirst.value = i === 0 ? 1 : 0;
       this.#draw(down, t);
-      source = t;
+      from = t;
     });
-    for (let i = HALOS - 2; i >= 0; i--) {
-      up.uniforms.uSource.value = source.texture; up.uniforms.uBase.value = halos[i].texture;
-      up.uniforms.uTexel.value.set(1 / source.width, 1 / source.height);
+    for (let i = this.steps - 2; i >= 0; i--) {
+      up.uniforms.uSource.value = from.texture; up.uniforms.uBase.value = halos[i].texture;
+      up.uniforms.uTexel.value.set(1 / from.width, 1 / from.height);
       this.#draw(up, back[i]);
-      source = back[i];
+      from = back[i];
     }
 
     const f = final.uniforms;
-    f.uScene.value = frame.texture; f.uBloom.value = source.texture;
+    f.uScene.value = frame.texture; f.uBloom.value = from.texture;
     f.uExposure.value = look.exposure; f.uFade.value = look.fade; f.uTime.value = time;
     this.#draw(final, null);
   }

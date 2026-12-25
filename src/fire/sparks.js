@@ -32,7 +32,8 @@ void main() {
   float d = 1.0 - smoothstep(0.0, 1.0, abs(vAt.y));
   d *= d * (1.0 - smoothstep(0.55, 1.0, abs(vAt.x)));
   vec3 c = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.62, 0.22), clamp(vBright, 0.0, 1.0));
-  outColor = vec4(c * d * vBright * 26.0 * textureLod(uMask, vScreen, 0.0).a, 0.0);
+  float open = smoothstep(0.34, 0.66, textureLod(uMask, vScreen, 0.0).a);
+  outColor = vec4(c * d * vBright * 26.0 * open, 0.0);
 }
 `;
 
