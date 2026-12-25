@@ -45,6 +45,7 @@ export default {
       kit.add(block(w - 0.012, 0.085, 0.47, { round: 0.012, rough: 0.005, freq: 7, step: 0.035, seed: x }), 'slab', { at: [x + w / 2, -0.0425, 0.185], tint: r.pick(['#ffffff', '#eee6dc', '#dfe2e6']) });
       x += w;
     }
+    kit.add(block(2.5, 0.075, 0.44, { round: 0.004 }), 'mortarDark', { at: [0, -0.046, 0.185] });   // раствор между плитами
     floorBoards(kit, FLOOR);
     rug(kit, FLOOR);
 
@@ -91,7 +92,7 @@ function windowCorner(kit, [x, y, z]) {
 /** Полосатый коврик перед очагом: нам виден только его край. */
 function rug(kit, y) {
   const colors = ['#5a1716', '#a8916c', '#5a1716', '#27343c', '#5a1716', '#a8916c', '#5a1716'];
-  colors.forEach((tint, i) => kit.add(block(0.244, 0.012, 1.1, { round: 0.004 }), 'cloth', { at: [-0.75 + i * 0.25, y + 0.006, 1.03], rot: [0, 0, 0], tint }));
+  colors.forEach((tint, i) => kit.add(block(0.254, 0.012, 1.1, { round: 0.004 }), 'cloth', { at: [-0.75 + i * 0.25, y + 0.006, 1.03], rot: [0, 0, 0], tint }));
 }
 
 /** Поленница: торцами к нам, часть поленьев расколота. */
