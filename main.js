@@ -3,6 +3,11 @@ const path = require('path');
 
 let win = null;
 
+// On Windows Chromium draws through Direct3D, and its compiler needs about a minute for the shader that lights the room in
+// Live mode. Then it compiles the shader once more, everything freezes, and Chromium kills the graphics process. OpenGL
+// takes seconds. This means "try OpenGL first": where there is none, Chromium stays with Direct3D, and Live is off (see live.js)
+if (process.platform === 'win32') app.commandLine.appendSwitch('enable-features', 'DefaultANGLEOpenGL');
+
 // a dark window frame to match the picture, even if the system uses a light theme
 nativeTheme.themeSource = 'dark';
 

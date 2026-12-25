@@ -8,11 +8,18 @@ import { THEMES } from './themes/index.js';
 import { FLAME_SIZE, PLANES, FIRE_LIGHTS, BURNERS } from './themes/hearth.js';
 
 export class Live {
-  /** Can the graphics chip handle it: the room is written into five pictures at once, and phone and TV chips often manage only four. */
-  static fits(renderer) { const gl = renderer.getContext(); return gl.getParameter(gl.MAX_DRAW_BUFFERS) >= 5; }
+  /**
+   * Can this device handle it. The room is written into five pictures at once, and phone and TV chips often manage only four.
+   * Direct3D takes minutes to compile the shader of the room (see main.js), and without a graphics chip
+   * (SwiftShader is Chromium's stand-in for one) the room would take hours.
+   */
+  static fits(renderer) {
+    const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+    return gl.getParameter(gl.MAX_DRAW_BUFFERS) >= 5 && !/Direct3D|SwiftShader/.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+  }
 
   constructor(renderer, noise) {
-    if (!Live.fits(renderer)) throw new Error('the graphics chip cannot write five layers of light at once');
+    if (!Live.fits(renderer)) throw new Error('the graphics here cannot do Live');
     this.wall = { x: 3.05, y: 1.95 };     // how far the walls are built in the themes, m
     this.room = new Room(renderer, noise);
     this.flames = new Flames(renderer, noise, FLAME_SIZE);

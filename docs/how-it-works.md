@@ -148,7 +148,11 @@ The pictures of a room cover more of it than a normal screen shows. Every screen
 - **Fewer pixels.** A computer draws up to 3.2 million pixels, an Android phone or tablet up to 1.4, a TV up to 0.92. The screen stretches
   the picture the rest of the way.
 - **Recorded watches itself.** If it manages fewer than 23 frames per second twice in a row, it starts drawing fewer pixels.
-- **Live has a safety catch.** If the graphics driver crashes during the first 20 seconds, the next launch switches to Recorded.
+- **Live has a safety catch.** If the graphics driver crashes before the picture has been on the screen for ten seconds, or there is no
+  picture for a minute, the fireplace starts over in Recorded.
+- **On Windows the app draws through OpenGL.** Chromium normally uses Direct3D there, and its compiler needs about a minute for the shader
+  that lights the room. At the first frame it compiles the shader again, this time everything freezes, and Chromium kills the graphics
+  process. OpenGL takes seconds. Where there is no OpenGL, Chromium goes back to Direct3D, and the Live button is gray.
 
 On a Xiaomi TV Box S (four Cortex-A55 cores, Mali-G31, 2 GB of memory) Recorded runs at a steady 30 frames per second: a frame
 takes 28 milliseconds out of the 33 available.

@@ -145,6 +145,8 @@ An installed APK can only be updated by one signed with the same key.
 
 ## Watch out for
 
+- On Windows `main.js` asks Chromium to try OpenGL first (`DefaultANGLEOpenGL`), because Direct3D chokes on `src/scene/bake.glsl.js`. After
+  you update Electron, check on Windows that the Live button is not gray: if it is, Chromium no longer knows this switch.
 - `BURNERS`, the maximum number of burners, is written twice: in `flames.js` and in the shader `flames.glsl.js`. Change both.
 - Never raise an exact zero to a power in a shader: `pow(0.0, 1.5)` gives "not a number" on Mali graphics chips (Android), and one such
   pixel overexposes the whole room. You will not see this on a Mac.

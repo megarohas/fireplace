@@ -25,14 +25,18 @@ if (!SEASONS[state.season]) state.season = 'winter';
 if (!WEATHER[state.weather]) state.weather = 'snow';
 const save = () => localStorage.setItem(STATE_KEY, JSON.stringify(state));
 
-// ---------- safety catch: Live mode can bring down the graphics driver on a weak device ----------
-// While Live mode is getting up to speed, localStorage holds a mark. If the page died without removing it,
-// the next launch switches to the recording.
-const TRIAL = 'fireplace-live-trial';
-if (state.mode === 'live' && localStorage.getItem(TRIAL)) { state.mode = 'recorded'; save(); hint('Live picture crashed last time, so Recorded is on'); }
+// ---------- safety catch: Live mode can be too much for the graphics driver ----------
+// Until the live picture has been on the screen for ten seconds, localStorage holds a mark. If the page starts and
+// finds it there (the driver crashed, or there was no picture for a minute), it switches to the recording.
+const TRIAL = 'fireplace-live-trial', PATIENCE = 60;
+if (state.mode === 'live' && localStorage.getItem(TRIAL)) { state.mode = 'recorded'; save(); hint('Live did not work here, so Recorded is on'); }
 localStorage.removeItem(TRIAL);
-const live = state.mode === 'live', passed = () => localStorage.removeItem(TRIAL);
-if (live) { localStorage.setItem(TRIAL, '1'); setTimeout(passed, 20000); window.addEventListener('pagehide', passed); }
+const live = state.mode === 'live';
+let broken = false;
+const passed = () => { if (!broken) localStorage.removeItem(TRIAL); };
+if (live) { localStorage.setItem(TRIAL, '1'); window.addEventListener('pagehide', passed); }
+/** Start over because something went wrong: the mark, if it is still there, stays. */
+function restart(delay) { broken = true; setTimeout(() => location.reload(), delay); }
 
 // ---------- picture and sound ----------
 let stage = null;
@@ -47,20 +51,22 @@ const sound = new FireSound(state, (power) => stage?.crackle(power));
 
 // live fire runs at up to 60 frames per second, the recording was made at 30: no point in drawing more often
 const step = live ? 10 : 30;
-let last = performance.now();
+let last = performance.now(), patience = live ? PATIENCE : Infinity;
 function loop(now) {
   requestAnimationFrame(loop);
   if (now - last < step) return;
   stage.frame((now - last) / 1000, state.intensity);
+  // we count frames, not the clock: a minimized window draws nothing, and that is not a failure
+  patience -= Math.min(1, (now - last) / 1000);
+  if (patience < 0) { patience = Infinity; restart(0); }
   last = now;
 }
 if (stage) {
-  stage.onReady = () => $('loading').classList.add('gone');
+  stage.onReady = () => { $('loading').classList.add('gone'); patience = Infinity; setTimeout(passed, 10000); };
   stage.setTheme(state.theme);
   stage.setYard(state.season, state.weather);
-  // the graphics card was reset (sleep, driver update) and forgot everything: starting over is simpler.
-  // If this happened right after Live mode started, the TRIAL mark is still in place
-  $('c').addEventListener('webglcontextlost', () => { window.removeEventListener('pagehide', passed); setTimeout(() => location.reload(), 1000); });
+  // the graphics card was reset (sleep, driver update) and forgot everything: starting over is simpler
+  $('c').addEventListener('webglcontextlost', () => { patience = Infinity; restart(1000); });
   window.addEventListener('resize', () => stage.resize());
   // building the scene takes about a second: let the page show its message first
   requestAnimationFrame(() => requestAnimationFrame(loop));

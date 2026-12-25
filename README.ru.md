@@ -208,11 +208,13 @@ Live считает огонь до 60 раз в секунду, и видеок
 </details>
 
 <details>
-<summary><b>Почему на телевизоре или телефоне кнопка Live серая?</b></summary>
+<summary><b>Почему на телевизоре, телефоне или компьютере кнопка Live серая?</b></summary>
 <br>
 
 Live пишет свет комнаты в пять картинок сразу, а многие мобильные видеочипы умеют только в четыре. Recorded показывает те же комнаты, просчитанные
 заранее.
+
+На Windows режиму Live нужен OpenGL. Если кнопка серая там, поставь драйвер видеокарты с сайта NVIDIA, AMD или Intel.
 </details>
 
 <details>
@@ -240,8 +242,8 @@ Live пишет свет комнаты в пять картинок сразу,
 <summary><b>На чём проверено?</b></summary>
 <br>
 
-Mac на M4, планшет Samsung Galaxy Tab S6 Lite и приставка Xiaomi TV Box S. Сборку для Windows на настоящем компьютере ещё не проверяли: если там что-то
-не так, [напиши мне](https://github.com/megarohas/fireplace/issues).
+Mac на M4, компьютер с Windows 11 и GeForce RTX 3060, планшет Samsung Galaxy Tab S6 Lite и приставка Xiaomi TV Box S. Видеокарт
+на свете много: если на твоей что-то не так, [напиши мне](https://github.com/megarohas/fireplace/issues).
 </details>
 
 <details>

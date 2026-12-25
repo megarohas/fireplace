@@ -208,11 +208,13 @@ same and is much lighter.
 </details>
 
 <details>
-<summary><b>Why is Live gray on my TV or phone?</b></summary>
+<summary><b>Why is Live gray on my TV, phone or computer?</b></summary>
 <br>
 
 Live writes the light of the room into five pictures at once, and many mobile graphics chips can only write into four. Recorded shows the same
 rooms, prepared in advance.
+
+On Windows, Live needs OpenGL. If the button is gray there, install the graphics driver from the website of NVIDIA, AMD or Intel.
 </details>
 
 <details>
@@ -240,8 +242,8 @@ There are no ready builds. On an Intel Mac or Linux you can try to [run it from 
 <summary><b>What has it been tested on?</b></summary>
 <br>
 
-A Mac with an M4 chip, a Samsung Galaxy Tab S6 Lite tablet and a Xiaomi TV Box S. The Windows build has not been tested on a real computer yet, so if
-something is wrong there, please [tell me](https://github.com/megarohas/fireplace/issues).
+A Mac with an M4 chip, a Windows 11 computer with a GeForce RTX 3060, a Samsung Galaxy Tab S6 Lite tablet and a Xiaomi TV Box S. There are many
+other graphics chips out there, so if something is wrong on yours, please [tell me](https://github.com/megarohas/fireplace/issues).
 </details>
 
 <details>
