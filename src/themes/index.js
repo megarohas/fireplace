@@ -2,5 +2,6 @@
 // и добавь сюда — кнопка в меню появится сама.
 import cottage from './cottage.js';
 import christmas from './christmas.js';
+import castle from './castle.js';
 
-export const THEMES = { cottage, christmas };
+export const THEMES = { cottage, christmas, castle };
