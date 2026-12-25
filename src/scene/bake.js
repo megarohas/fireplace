@@ -82,7 +82,7 @@ export class Room {
         uNodes: { value: null }, uTriangles: { value: null }, uNormals: { value: null }, uLocal: { value: null },
         uParts: { value: null }, uMaterials: { value: table(m.data) }, uLights: { value: null }, uNoise: { value: noise },
         uLightCount: { value: 0 }, uSample: { value: 0 }, uResolution: { value: new THREE.Vector2() },
-        uEye: { value: new THREE.Vector3() }, uView: { value: new THREE.Vector4() }, uPlanes: { value: new THREE.Vector3() },
+        uEye: { value: new THREE.Vector3() }, uView: { value: new THREE.Vector4() }, uPlanes: { value: new THREE.Vector3() }, uPlaneSoft: { value: 1e-4 }, uGlowLayer: { value: 4 },
         uSky: { value: new THREE.Color() }, uBounce: { value: new THREE.Color() }, uWindow: { value: new THREE.Color() },
       },
     });
@@ -93,9 +93,10 @@ export class Room {
       .then(() => { this.compiled = true; });
     this.target = this.draft = this.next = null;   // чистовик, черновик и заказанная картинка
     this.samples = 0;
+    this.enough = ENOUGH;
   }
 
-  /** kit — SceneKit с деталями; mood — свет темы: { planes, fire, sky, bounce, window }. */
+  /** kit — SceneKit с деталями; mood — свет темы: { planes, fire, sky, bounce, window }, для двора ещё planeSoft и glowLayer. */
   setScene(kit, mood) {
     const u = this.material.uniforms, m = kit.merge(materialIndex);
     const g = new THREE.BufferGeometry();
@@ -120,7 +121,7 @@ export class Room {
       tri[i * 12 + 3] = (id + 1) * (glow ? -1 : 1);
     }
 
-    const lights = [...mood.fire.map((f, i) => ({ ...f, layer: i })), ...kit.lights.map((l) => ({ ...l, layer: 4 }))];
+    const lights = [...mood.fire.map((f, i) => ({ layer: i, ...f })), ...kit.lights.map((l) => ({ layer: 4, ...l }))];
     const c = new THREE.Color(), lt = new Float32Array(lights.length * 12);
     lights.forEach((l, i) => {
       const r = Array.isArray(l.r) ? l.r : [l.r, l.r, l.r];
@@ -132,7 +133,7 @@ export class Room {
     u.uNodes.value = table(packTree(bvh)); u.uTriangles.value = table(tri); u.uNormals.value = table(nor);
     u.uLocal.value = table(loc); u.uParts.value = table(m.parts); u.uLights.value = table(lt);
     u.uLightCount.value = lights.length;
-    u.uPlanes.value.fromArray(mood.planes);
+    u.uPlanes.value.fromArray(mood.planes); u.uPlaneSoft.value = mood.planeSoft ?? 1e-4; u.uGlowLayer.value = mood.glowLayer ?? 4;
     u.uSky.value.setRGB(...mood.sky); u.uBounce.value.setRGB(...mood.bounce); u.uWindow.value.setRGB(...mood.window);
     this.triangles = n;
   }
@@ -156,16 +157,16 @@ export class Room {
       this.next = null; this.tile = 0; this.samples = 0;
       return true;
     }
-    if (!this.target || this.samples >= ENOUGH) return false;
+    if (!this.target || this.samples >= this.enough) return false;
     this.#aim(this.target, this.view);
     const columns = Math.ceil(this.target.width / TILE), rows = Math.ceil(this.target.height / TILE);
-    for (let i = 0; i < tiles && this.samples < ENOUGH; i++) {
+    for (let i = 0; i < tiles && this.samples < this.enough; i++) {
       this.#pass(this.target, this.samples, (this.tile % columns) * TILE, Math.floor(this.tile / columns) * TILE, TILE);
       if (++this.tile === columns * rows) { this.tile = 0; this.samples++; }
     }
     // готово: таблицы сцены занимают на видеокарте под сотню мегабайт, а понадобятся только
     // при новом размере окна — three.js загрузит их обратно сам
-    if (this.samples >= ENOUGH) for (const k of TABLES) this.material.uniforms[k].value.dispose();
+    if (this.samples >= this.enough) for (const k of TABLES) this.material.uniforms[k].value.dispose();
     return false;
   }
 
@@ -188,12 +189,18 @@ export class Room {
   }
 
   /** Готова ли картинка полностью. */
-  get done() { return !this.next && this.samples >= ENOUGH; }
+  get done() { return !this.next && this.samples >= this.enough; }
+
+  /** Отдать память видеокарты. */
+  dispose() {
+    this.target?.dispose(); this.draft?.dispose(); this.next?.draft.dispose(); this.material.dispose();
+    for (const k of TABLES) this.material.uniforms[k].value?.dispose();
+  }
 
   /** Какую долю черновика подмешивать: 1 — чистовика ещё нет, 0 — он уже хорош сам по себе. */
   get soft() {
     const n = this.samples;
-    return n < 1 ? 1 : 8 / (8 + n) * Math.max(0, Math.min(1, 2 - 2 * n / ENOUGH));
+    return n < 1 ? 1 : 8 / (8 + n) * Math.max(0, Math.min(1, 2 - 2 * n / this.enough));
   }
 }
 

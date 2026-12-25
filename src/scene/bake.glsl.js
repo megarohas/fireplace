@@ -21,7 +21,7 @@ layout(location = 0) out vec4 out0; // rgb — слой 0, a — виден ли
 layout(location = 1) out vec4 out1; // rgb — слой 1, a — виден ли средний слой пламени
 layout(location = 2) out vec4 out2; // rgb — слой 2, a — виден ли ближний слой пламени
 layout(location = 3) out vec4 out3; // rgb — слой 3, a — насколько раскалена сама поверхность
-layout(location = 4) out vec4 out4; // rgb — слой 4
+layout(location = 4) out vec4 out4; // rgb — слой 4, a — луч улетел наружу: здесь видно улицу за окном
 
 uniform sampler2D uNodes;     // дерево коробок: ускоряет поиск пересечений
 uniform sampler2D uTriangles; // вершины треугольников
@@ -37,6 +37,8 @@ uniform vec2 uResolution;
 uniform vec3 uEye;            // камера
 uniform vec4 uView;           // середина (xy) и полуразмер (zw) видимого куска стены z = 0
 uniform vec3 uPlanes;         // глубина трёх слоёв пламени
+uniform float uPlaneSoft;     // насколько размыт переход через эту глубину (для двора — метры)
+uniform int uGlowLayer;       // в какой слой идёт свечение самих ламп
 uniform vec3 uSky;            // слабый общий свет комнаты
 uniform vec3 uBounce;         // отсвет огня от невидимой части комнаты
 uniform vec3 uWindow;         // цвет окна за спиной зрителя (видно в блестящем)
@@ -192,6 +194,10 @@ void pattern(int kind, vec3 p, float seed, float scale, float heat, out float to
     float turn = abs(p.z) > 1e-4 && length(p.yz) < 0.012 ? atan(p.z, p.y) / 6.28318 : p.y * scale;
     float w = fract(p.x * scale + turn);
     tone = smoothstep(0.46, 0.5, w) * smoothstep(1.0, 0.96, w);
+  } else if (kind == 9) {               // клетка: полосы вдоль и поперёк, на пересечении гуще
+    vec2 w = smoothstep(vec2(0.45), vec2(0.55), abs(fract(p.xy * scale) - 0.5) * 2.0);
+    tone = (w.x + w.y) * 0.5;
+    height = noise(vec3(p.xy * 1400.0, seed));
   } else if (kind == 6) {               // хвоя: к кончику светлее, иголки разные
     tone = clamp(0.75 - p.y * 0.35 + (p.z - 0.5) * 0.7, 0.0, 1.0);
   }
@@ -239,7 +245,7 @@ Surface surfaceAt(Hit h, vec3 rd, bool detail) {
   if (!hot) s.color *= mix(1.0, 0.06, clamp(local.w, 0.0, 1.0));
   s.rough = m0.w; s.metal = m1.w;
   s.glow = p1.rgb * p0.z;
-  s.ember = hot ? ember : 0.0;
+  s.ember = hot ? ember : p1.w;   // у двора в p1.w лежит, насколько деталь качается на ветру
   return s;
 }
 
@@ -325,15 +331,16 @@ void main() {
   vec3 ro = uEye, rd = normalize(vec3(uView.xy + ndc * uView.zw, 0.0) - uEye);
 
   vec3 weight = vec3(1.0), visible = vec3(1.0);
-  float ember = 0.0;
+  float ember = 0.0, outside = 0.0;
   bool mirror = false, sharp = true; // sharp — до сих пор летели только зеркально: видим само пламя
 
   for (int bounce = 0; bounce < BOUNCES; bounce++) {
     Hit h;
-    bool found = trace(ro, rd, 50.0, false, h);
+    bool found = trace(ro, rd, 600.0, false, h);
     if (mirror && sharp) mirroredFire(ro, rd, h.t, weight);
     if (!found) {
-      if (bounce > 0) {
+      if (bounce == 0) outside = 1.0;
+      else {
         gLight[4] += weight * roomLight(rd);
         vec3 glow = weight * uBounce * (0.65 - 0.35 * rd.y) / 3.0;
         gLight[0] += glow; gLight[1] += glow; gLight[2] += glow;
@@ -342,8 +349,8 @@ void main() {
     }
     Surface s = surfaceAt(h, rd, bounce == 0);
     vec3 pos = ro + rd * h.t, view = -rd;
-    if (bounce == 0) { visible = vec3(lessThan(vec3(pos.z), uPlanes)); ember = s.ember; }
-    if (sharp) gLight[4] += weight * s.glow;
+    if (bounce == 0) { visible = clamp((uPlanes - pos.z) / uPlaneSoft, 0.0, 1.0); ember = s.ember; }
+    if (sharp) gLight[uGlowLayer] += weight * s.glow;
     if (s.glow.r + s.glow.g + s.glow.b > 0.0) break;
     pos += s.normal * 0.0006;
 
@@ -383,7 +390,7 @@ void main() {
   out1 = vec4(gLight[1], visible.y);
   out2 = vec4(gLight[2], visible.z);
   out3 = vec4(gLight[3], ember);
-  out4 = vec4(gLight[4], 1.0);
+  out4 = vec4(gLight[4], outside);
 }
 `;
 

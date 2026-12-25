@@ -4,7 +4,8 @@
 //   pattern — какой узор считать (сами узоры — в функции pattern() в bake.glsl.js):
 //       plain — ровный, grain — камень/кирпич/штукатурка, wood — дерево с волокнами,
 //       rings — торец полена, char — обугленное полено, coal — уголь и зола,
-//       knit — вязка, needle — хвоя, stripe — косые полосы (леденец, лента, обёртка)
+//       knit — вязка, needle — хвоя, stripe — косые полосы (леденец, лента, обёртка),
+//       check — клетка (шторы)
 //   a, b    — два цвета, между которыми гуляет узор
 //   rough   — матовость: 0 зеркало … 1 мел
 //   metal   — 1 для металла
@@ -14,7 +15,7 @@
 
 import * as THREE from 'three';
 
-export const PATTERNS = { plain: 0, grain: 1, wood: 2, char: 3, coal: 4, knit: 5, needle: 6, rings: 7, stripe: 8 };
+export const PATTERNS = { plain: 0, grain: 1, wood: 2, char: 3, coal: 4, knit: 5, needle: 6, rings: 7, stripe: 8, check: 9 };
 
 export const MATERIALS = {
   // стены и кладка
@@ -53,11 +54,18 @@ export const MATERIALS = {
   glaze:      { pattern: 'plain', a: '#ffffff', b: '#ffffff', rough: 0.20, scale: 1, bump: 0, vary: 0.0 },
   matte:      { pattern: 'grain', a: '#ffffff', b: '#d9d9d9', rough: 0.80, scale: 30, bump: 0.0003, vary: 0.05 },
   cloth:      { pattern: 'knit', a: '#ffffff', b: '#8a8a8a', rough: 1.00, scale: 150, bump: 0.0016, vary: 0.05 },
+  check:      { pattern: 'check', a: '#f1e8da', b: '#a12a20', rough: 1.00, scale: 30, bump: 0.0002, vary: 0.0 },
   velvet:     { pattern: 'grain', a: '#ffffff', b: '#c4c4c4', rough: 1.00, scale: 22, bump: 0.0008, vary: 0.05 },
   fur:        { pattern: 'needle', a: '#e6cfae', b: '#8f6e4e', rough: 0.80, scale: 1, bump: 0, vary: 0.0 },
   stripe:     { pattern: 'stripe', a: '#ffffff', b: '#b5121b', rough: 0.35, scale: 30, bump: 0, vary: 0.0 },
   needle:     { pattern: 'needle', a: '#86ad68', b: '#3b6b45', rough: 0.60, scale: 1, bump: 0, vary: 0.25 },
   wax:        { pattern: 'plain', a: '#f3e6cc', b: '#f3e6cc', rough: 0.45, scale: 1, bump: 0, vary: 0.05 },
+  // двор за окном
+  snow:       { pattern: 'grain', a: '#f3f7ff', b: '#d9e4f4', rough: 0.85, scale: 5, bump: 0.0030, vary: 0.03 },
+  soil:       { pattern: 'grain', a: '#4a4032', b: '#2b2419', rough: 1.00, scale: 3, bump: 0.0060, vary: 0.0 },
+  blade:      { pattern: 'needle', a: '#ffffff', b: '#7d8a70', rough: 0.70, scale: 1, bump: 0, vary: 0.15 },
+  leaf:       { pattern: 'plain', a: '#ffffff', b: '#ffffff', rough: 0.60, scale: 1, bump: 0, vary: 0.30 },
+  greyWood:   { pattern: 'wood', a: '#a89a86', b: '#6b5f50', rough: 0.80, scale: 0.8, bump: 0.0012, vary: 0.30 },
   light:      { pattern: 'plain', a: '#ffffff', b: '#ffffff', rough: 1.00, scale: 1, bump: 0, vary: 0.0 },
 };
 

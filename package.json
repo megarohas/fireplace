@@ -5,7 +5,8 @@
   "description": "Procedural fullscreen fireplace",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "bake": "electron tools/bake.js"
   },
   "devDependencies": {
     "electron": "^33.0.0"

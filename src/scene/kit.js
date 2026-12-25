@@ -2,7 +2,8 @@
 //
 // Здесь две части:
 //   1. функции-«станки», которые делают формы: stone (камень, кирпич), block (доска, балка),
-//      loft (полено, свеча, прут), lathe (точёное), blob (уголь, шар), needles (хвоя), fur (шерсть);
+//      loft (полено, свеча, прут), lathe (точёное), blob (уголь, шар), needles (хвоя), fur (шерсть),
+//      leaves (листья, лепестки);
 //   2. SceneKit — коробка, куда тема складывает готовые формы и источники света.
 //
 // Все размеры в метрах. Оси: x вправо, y вверх, z на зрителя.
@@ -326,8 +327,8 @@ export function block(w, h, d, { round = 0.006, rough = 0, freq = 6, step = 0.08
   return g;
 }
 
-/** Грани бруска построены отдельно: усредняем нормали в совпавших точках, чтобы ребро было гладким. */
-function smoothSeams(g) {
+/** Сгладить: усреднить нормали в совпавших точках, чтобы не было видно граней. */
+export function smoothSeams(g) {
   const p = g.attributes.position, n = g.attributes.normal, map = new Map();
   const key = (i) => `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`;
   for (let i = 0; i < p.count; i++) {
@@ -339,6 +340,7 @@ function smoothSeams(g) {
     const s = map.get(key(i)), l = Math.hypot(...s) || 1;
     n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l);
   }
+  return g;
 }
 
 /**
@@ -538,6 +540,36 @@ export function fur(shape, { count, length = 0.016, width = 0.0011, lift = 0.35,
   return out;
 }
 
+/** Форма из готовых списков: точки, нормали, координаты узора, треугольники. */
+export function raw(pos, nor, loc, idx) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('local', new THREE.Float32BufferAttribute(loc, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Много листьев (или лепестков) одной формой: list — [x, y, z], size — длина. flat — лежат на земле. */
+export function leaves(r, list, size, { flat = 0, slim = 0.62, round = false } = {}) {
+  const pos = [], nor = [], loc = [], idx = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const [x, y, z, k = 1] of list) {
+    const t = Math.PI * (1 - flat) + 0.5 * flat, l = size * k * r.range(0.7, 1.25), w = l * slim / 2, base = pos.length / 3;
+    e.set(r.range(-t, t) + flat * Math.PI / 2, r.range(-t, t), r.next() * 6.28); if (flat) e.order = 'YXZ';
+    m.compose(v.set(x, y, z), q.setFromEuler(e), n.set(1, 1, 1));
+    const curl = l * r.range(0.05, 0.22);
+    if (round) {   // кружок с волнистым краем, чуть чашечкой
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, k2 = l / 2 * (0.92 + 0.08 * Math.cos(a * 6)); v.set(Math.cos(a) * k2, Math.sin(a) * k2 * 0.9, curl).applyMatrix4(m); pos.push(v.x, v.y, v.z); loc.push(0, 0, 0); n.set(-Math.cos(a) * 0.5, -Math.sin(a) * 0.5, 0.86).applyQuaternion(q); nor.push(n.x, n.y, n.z); idx.push(base + i, base + (i + 1) % 12, base + 12); }
+      v.set(0, 0, 0).applyMatrix4(m); pos.push(v.x, v.y, v.z); loc.push(0, 0, 0); n.set(0, 0, 1).applyQuaternion(q); nor.push(n.x, n.y, n.z);
+      continue;
+    }
+    for (const [a, b, c] of [[0, -l / 2, 0], [w, 0, curl], [0, l / 2, 0], [-w, 0, curl], [0, 0, 0]]) { v.set(a, b, c).applyMatrix4(m); pos.push(v.x, v.y, v.z); loc.push(0, 0, 0); }
+    for (const [a, b, c] of [[0, 0, 1], [-0.45, 0, 0.9], [0, 0, 1], [0.45, 0, 0.9], [0, 0, 1]]) { n.set(a, b, c).applyQuaternion(q); nor.push(n.x, n.y, n.z); }
+    idx.push(base, base + 1, base + 4, base + 1, base + 2, base + 4, base + 2, base + 3, base + 4, base + 3, base, base + 4);
+  }
+  return raw(pos, nor, loc, idx);
+}
+
 // ---------------------------------------------------------------------------
 // Коробка, куда тема складывает детали
 // ---------------------------------------------------------------------------
@@ -553,14 +585,15 @@ export class SceneKit {
   /**
    * Поставить деталь в сцену.
    *   material — имя из materials.js; at — место; rot — поворот (радианы, x y z);
-   *   tint — оттенок поверх цвета материала; heat — насколько раскалено (0..1 или функция точки).
+   *   tint — оттенок поверх цвета материала; heat — насколько раскалено (0..1 или функция точки);
+   *   sway — насколько качается на ветру (только для двора за окном).
    */
-  add(geometry, material, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1, tint = null, glow = 0, heat = 0, seed = this.random.next() * 100, matrix = null } = {}) {
+  add(geometry, material, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1, tint = null, glow = 0, heat = 0, sway = 0, seed = this.random.next() * 100, matrix = null } = {}) {
     const m = matrix || new THREE.Matrix4().compose(
       new THREE.Vector3(...at),
       new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
       Array.isArray(scale) ? new THREE.Vector3(...scale) : new THREE.Vector3(scale, scale, scale));
-    this.items.push({ geometry, material, matrix: m, tint, glow, heat, seed });
+    this.items.push({ geometry, material, matrix: m, tint, glow, heat, sway, seed });
     return this;
   }
 
@@ -604,7 +637,7 @@ export class SceneKit {
       }
       if (!(it.material in materialIndex)) throw new Error('Нет такого материала: ' + it.material);
       tint.set(it.tint || '#ffffff');
-      parts.set([materialIndex[it.material], it.seed, it.glow, 0, tint.r, tint.g, tint.b, 0], id * 8);
+      parts.set([materialIndex[it.material], it.seed, it.glow, 0, tint.r, tint.g, tint.b, it.sway], id * 8);
       vo += p.count; io += count;
     });
     return { position, normal, local, index, part, parts, triangles: tris };
