@@ -22,7 +22,7 @@ void main() {
 /** Прочитать пламя из кадра видео: p — место в слое, 0..1. Ответ такой же, как у симуляции: r — жар, b — возраст. */
 export const filmGas = /* glsl */ `
 uniform sampler2D uHeat;
-uniform vec2 uTune;                 // сила огня: высота языков и жар
+uniform vec3 uTune;                 // сила огня: высота языков, жар и сколько его отнять у верхушек (см. film.js)
 vec4 gas(int layer, vec2 p) {
   p.y /= uTune.x;
   if (p.y >= 0.995) return vec4(0.0);
@@ -32,7 +32,9 @@ vec4 gas(int layer, vec2 p) {
   heat = max(heat - 0.02, 0.0) / 0.98;                // чёрный в видео не совсем чёрный
   if (heat <= 0.0) return vec4(0.0);
   float soot = textureLod(uHeat, vec2(x * SMALL, SOOT * clamp(p.y, 0.006, 0.985)), 0.0).r;
-  return vec4(heat * heat * ${FILM.heat.toFixed(2)} * uTune.y, 0.0, soot * 0.085, 1.0);
+  // слабый огонь кверху остывает быстрее: языки сужаются и гаснут сами, а не обрываются там, где кончилась запись
+  heat = max(heat * heat * ${FILM.heat.toFixed(2)} - uTune.z * p.y * p.y, 0.0);
+  return vec4(heat * uTune.y, 0.0, soot * 0.085, 1.0);
 }
 `;
 
@@ -56,7 +58,7 @@ vec3 flame(int layer) {
   vec2 p = (vUv - uRect[layer].xy) / uRect[layer].zw;
   if (p.x <= 0.004 || p.x >= 0.996 || p.y <= 0.0 || p.y >= 1.0) return vec3(0.0);
   vec4 g = gas(layer, p);
-  g.r *= smoothstep(0.0, 0.06, p.x) * smoothstep(1.0, 0.94, p.x) * smoothstep(1.0, 0.85, p.y);
+  g.r *= smoothstep(0.0, 0.06, p.x) * smoothstep(1.0, 0.94, p.x) * smoothstep(1.0, 0.85, p.y / min(uTune.x, 1.0));
   return g.r > 0.0 ? flameColor(g) : vec3(0.0);
 }
 

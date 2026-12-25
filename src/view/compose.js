@@ -16,7 +16,7 @@ export class View {
     this.renderer = renderer;
     this.quad = new FullScreenQuad();
     this.light = target(3, 1);
-    const mode = recorded ? glsl.RECORDED : glsl.LIVE, tune = () => slot(new THREE.Vector2(1, 1));
+    const mode = recorded ? glsl.RECORDED : glsl.LIVE, tune = () => slot(new THREE.Vector3(1, 1, 0));
     this.first = recorded ? 4 : 2;        // во сколько раз уменьшаем картинку для первой ступеньки свечения
     this.steps = recorded ? HALOS - 1 : HALOS;
     this.probe = pass(mode.probe, { uHeat: slot(), uTune: tune() }, fullscreenVertex, {

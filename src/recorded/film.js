@@ -11,7 +11,7 @@ export class Film {
     this.loaded = fetch(src).then((r) => r.blob()).then((blob) => { video.src = URL.createObjectURL(blob); });
     this.texture = new THREE.VideoTexture(video);     // three.js сам забирает каждый новый кадр
     this.texture.generateMipmaps = false;
-    this.tune = new THREE.Vector2(1, 1);
+    this.tune = new THREE.Vector3(1, 1, 0);
     // свёрнутое приложение ставит видео на паузу — будим его, когда нас снова видно
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.play(); });
   }
@@ -21,6 +21,9 @@ export class Film {
   /** Готов ли первый кадр. */
   get ready() { return this.video.readyState >= 2; }
 
-  /** Запись одна, поэтому слабый и сильный огонь получаем из неё: меняем высоту языков и жар. */
-  set intensity(value) { const weak = value < 1; this.tune.set(Math.pow(value, weak ? 0.5 : 0.32), Math.pow(value, weak ? 0.32 : 0.22)); }
+  /** Запись одна, поэтому слабый и сильный огонь получаем из неё: меняем высоту языков, их жар и то, как быстро они остывают кверху. */
+  set intensity(value) {
+    if (value < 1) this.tune.set(Math.pow(value, 0.4), Math.pow(value, 0.19), 0.75 * (1 - value));
+    else this.tune.set(Math.pow(value, 0.32), Math.pow(value, 0.22), 0);
+  }
 }
