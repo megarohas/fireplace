@@ -1,169 +1,305 @@
+<div align="center">
+
+<img src="docs/icon.png" width="112" alt="Fireplace icon">
+
 # Fireplace
 
-Камин во весь экран для Mac, Windows, Android и Android TV. Комнату, огонь и погоду за окном
-считает сам компьютер, а на слабом устройстве показывается готовая запись того же самого.
+**A living fireplace for your whole screen: the flames are simulated and never repeat, the room flickers with them, and outside the window it is snowing.**
 
-Темы: **Cottage** (загородный дом, по умолчанию), **Christmas**, **Castle**.
-За окном в первых двух — зима, весна, лето или осень, и к каждой ясная погода, дождь или снег.
+[![Download](https://img.shields.io/github/v/release/megarohas/fireplace?label=Download&color=e8702a&style=for-the-badge)](https://github.com/megarohas/fireplace/releases/latest)
+&nbsp;
+[![License: MIT](https://img.shields.io/badge/license-MIT-333333?style=for-the-badge)](LICENSE)
 
-## Запуск (разработка)
+[![Download for macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/megarohas/fireplace/releases/latest/download/fireplace-mac.dmg)
+&nbsp;
+[![Download the Windows installer](https://img.shields.io/badge/Windows-installer-111111?style=for-the-badge&logo=data:image%2Fsvg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTAgMGgxMXYxMUgwek0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6TTEzIDEzaDExdjExSDEzeiIvPjwvc3ZnPg%3D%3D)](https://github.com/megarohas/fireplace/releases/latest/download/fireplace-windows-setup.exe)
+&nbsp;
+[![Download the portable Windows version](https://img.shields.io/badge/Windows-portable-111111?style=for-the-badge&logo=data:image%2Fsvg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTAgMGgxMXYxMUgwek0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6TTEzIDEzaDExdjExSDEzeiIvPjwvc3ZnPg%3D%3D)](https://github.com/megarohas/fireplace/releases/latest/download/fireplace-windows-portable.exe)
+&nbsp;
+[![Download the Android APK](https://img.shields.io/badge/Android-phone%20%C2%B7%20tablet%20%C2%B7%20TV-111111?style=for-the-badge&logo=android&logoColor=white)](https://github.com/megarohas/fireplace/releases/latest/download/fireplace.apk)
+
+**English** | [Русский](README.ru.md)
+
+[Pictures](#pictures) · [Install](#install) · [Controls](#controls) · [Live and Recorded](#live-and-recorded) · [FAQ](#faq) · [How it works](#how-it-works) · [Build](#build-it-yourself)
+
+<img src="docs/fire.webp" width="100%" alt="A fire burning in a stone fireplace of a cottage: a cat sleeps by the hearth, snow falls outside the window">
+
+</div>
+
+---
+
+## What is this?
+
+Most fireplaces for a screen are a video in a loop. **Fireplace** is a small 3D world instead:
+
+- the **fire is a simulation of hot gas**, so it burns differently every time;
+- the **light comes from the fire**: the bricks, the copper kettle and the sleeping cat flicker together with the flames;
+- **outside the window it is always night**: choose winter, spring, summer or autumn, and clear sky, rain or snow;
+- the **crackle is real**: it is cut from recordings of real fire, and a loud pop throws sparks.
+
+The room, the fire and the weather are computed by your computer itself. A weak device shows a ready recording of the same.
+
+One program for **Mac, Windows, Android phones and tablets, and Android TV**. It is free and open source, has no ads and no accounts,
+and works without the internet.
+
+> Fireplace is an ordinary app that you open, not a system screensaver.
+
+## Pictures
+
+| | |
+|:---:|:---:|
+| <img src="docs/cottage.jpg" alt="Cottage: a stone fireplace with an oak beam, a woodpile, a copper kettle and a sleeping ginger cat, autumn outside the window"> | <img src="docs/christmas.jpg" alt="Christmas: a white mantel with a garland and stockings, a Christmas tree, presents and a nutcracker"> |
+| **Cottage**: rough stone, an oak beam, a cat by the fire | **Christmas**: a garland, stockings, a tree and presents |
+| <img src="docs/castle.jpg" alt="Castle: a pointed stone fireplace, a knight in armor, banners and a chest of gold"> | <img src="docs/tv.jpg" alt="The menu on a TV: a frame shows what the remote is pointing at"> |
+| **Castle**: hewn stone, a knight and a chest of gold | **On a TV**: the menu is larger and works with the remote |
+
+### Outside the window
+
+The Cottage and the Christmas room have a window. The season and the weather change right away, and any weather goes with any season.
+
+| Winter, snow | Spring, rain | Summer, clear | Autumn, clear |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/window-winter.jpg" alt="Winter: a snowman, a lamp and a cabin in the falling snow"> | <img src="docs/window-spring.jpg" alt="Spring: a blooming tree and tulips behind drops of rain on the glass"> | <img src="docs/window-summer.jpg" alt="Summer: a string of light bulbs over a garden under the moon"> | <img src="docs/window-autumn.jpg" alt="Autumn: orange leaves and a glowing pumpkin"> |
+
+<details>
+<summary><b>All twelve views</b></summary>
+<br>
+
+Columns: winter, spring, summer, autumn. Rows: clear, rain, snow.
+
+<img src="docs/windows.jpg" alt="Four seasons in clear weather, rain and snow">
+
+</details>
+
+## Features
+
+- 🔥 **A living fire.** Three layers of flame go around the logs, sparks fly, the embers breathe. Its strength is a slider, from 10 to 200 %.
+- 🏠 **Three rooms**, built in 3D and lit with ray tracing. Each one is full of small things worth a closer look.
+- 🌙 **A yard outside**: four seasons, each with clear weather, rain or snow. Drops run down the glass, fireflies circle in summer, frost
+  grows on the window in winter.
+- 🔊 **Real crackle** and a low hum, with a volume slider.
+- 📺 **At home on a TV.** The arrows, OK and Back on the remote are enough.
+- 🫥 **Nothing in the way.** After three seconds the button and the cursor hide, and only the fire remains.
+- 🪶 **Runs on weak devices too.** For them there is a [Recorded](#live-and-recorded) mode: a steady 30 frames per second on a TV box with
+  2 GB of memory.
+- 🔒 **Private.** The app never goes online. On Android it asks for no permissions at all.
+
+## Install
+
+| System | File | What you need |
+|---|---|---|
+| **Mac** | [`fireplace-mac.dmg`](https://github.com/megarohas/fireplace/releases/latest/download/fireplace-mac.dmg) | Apple Silicon (M1 or newer), macOS 11 or newer |
+| **Windows**, installer | [`fireplace-windows-setup.exe`](https://github.com/megarohas/fireplace/releases/latest/download/fireplace-windows-setup.exe) | 64-bit Windows 10 or 11 |
+| **Windows**, portable | [`fireplace-windows-portable.exe`](https://github.com/megarohas/fireplace/releases/latest/download/fireplace-windows-portable.exe) | the same, but nothing is installed |
+| **Android** and **Android TV** | [`fireplace.apk`](https://github.com/megarohas/fireplace/releases/latest/download/fireplace.apk) | Android 7.0 or newer with an up-to-date Android System WebView |
+
+The SHA-256 checksums are in the [release notes](https://github.com/megarohas/fireplace/releases/latest).
+
+### Mac
+
+1. Open `fireplace-mac.dmg` and drag **Fireplace** to **Applications**.
+2. The app is not notarized by Apple, so you have to allow the first launch: open the app, close the warning, then go to
+   **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+3. If macOS says that the app is damaged, run this in the Terminal and open it again:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Fireplace.app
+   ```
+
+### Windows
+
+1. Run the installer, or just open the portable version: it is a single file.
+2. The app is not signed, so SmartScreen shows a warning: click **More info → Run anyway**.
+
+> The Windows build is fresh — [bug reports](https://github.com/megarohas/fireplace/issues) are welcome.
+
+### Android phone or tablet
+
+1. Open [this link](https://github.com/megarohas/fireplace/releases/latest/download/fireplace.apk) on the device and download the file.
+2. Open the file, allow installing apps from this source when Android asks, and press **Install**.
+
+### Android TV and Google TV
+
+**With the free “Downloader” app, no computer needed:**
+
+1. On the TV, install **Downloader** (by AFTVnews) from Google Play.
+2. Allow it to install apps: **Settings → Apps → Security & restrictions → Unknown sources → Downloader**. The path differs a little
+   between TVs; look for “Unknown sources”.
+3. Open Downloader, type this address and press **Go**:
+
+   ```
+   https://github.com/megarohas/fireplace/releases/latest/download/fireplace.apk
+   ```
+
+4. Press **Install**, then **Open**. The app is in the row of apps, under a picture of a fireplace.
+
+**From a phone or a USB stick:** send [`fireplace.apk`](https://github.com/megarohas/fireplace/releases/latest/download/fireplace.apk) to the TV with an app like
+**Send Files to TV** or **LocalSend**, or copy it to a USB stick, and open it with a file manager.
+
+**With adb:**
 
 ```bash
+adb connect <TV-IP>:5555
+adb install fireplace.apk
+```
+
+## Controls
+
+<img src="docs/menu.jpg" width="100%" alt="The menu: rooms, season and weather, volume, flame intensity and picture mode">
+
+| | Computer | Phone, tablet | TV remote |
+|---|---|---|---|
+| Open the menu | the button in the lower right corner or **Enter** | touch the screen, then the button in the lower right corner | **OK** |
+| Move around the menu | mouse or **arrows** | finger | **arrows** |
+| Choose | click or **Enter** | touch | **OK** |
+| Move a slider | mouse or **← →** | finger | **← →** |
+| Close the menu | **Esc** or a click on the fireplace | **Back** or a touch on the fireplace | **Back** |
+| Full screen | **F** or **F11** | always | always |
+
+On a Mac, F11 usually belongs to the system, that is why there is F. If you touch nothing for 3 seconds, the button and the cursor hide; a
+forgotten menu closes after 20. The settings are remembered.
+
+## Live and Recorded
+
+The menu has a **Picture** switch with two modes:
+
+| | Live | Recorded |
+|---|---|---|
+| Fire | a gas simulation, new every time | a one-minute recording in a loop |
+| Light in the room | computed with rays at launch | computed in advance, stored in files |
+| Flickering walls, sparks, weather, fire strength | live | also live |
+| Made for | a computer with a decent graphics chip | a TV, a tablet, an old laptop |
+
+A computer starts in Live, Android starts in Recorded. If Live crashes the graphics driver, the next launch switches to Recorded by itself. If
+Recorded cannot keep up, it draws fewer pixels by itself.
+
+The graphics chips of many phones, tablets and TVs cannot do Live. There this button is gray.
+
+## FAQ
+
+<details>
+<summary><b>Does it need the internet?</b></summary>
+<br>
+
+No. Everything is inside the app, and it never goes online. The APK does not even have the permission to.
+</details>
+
+<details>
+<summary><b>Will the screen turn off?</b></summary>
+<br>
+
+On Android it stays on while the fireplace is open. On a computer the display follows your system settings: if it turns off too early, choose
+a longer time in the energy settings.
+</details>
+
+<details>
+<summary><b>The room is a little blurry right after launch. Is that normal?</b></summary>
+<br>
+
+Yes. In Live mode the light in the room is computed anew after every launch, change of the room or of the window size. First you see a soft
+draft, and within about half a minute it becomes sharp.
+</details>
+
+<details>
+<summary><b>The fans get loud or the laptop gets warm</b></summary>
+<br>
+
+Live simulates the fire up to 60 times per second, and the graphics chip has real work to do. Switch **Picture** to **Recorded**: it looks almost the
+same and is much lighter.
+</details>
+
+<details>
+<summary><b>Why is Live gray on my TV or phone?</b></summary>
+<br>
+
+Live writes the light of the room into five pictures at once, and many mobile graphics chips can only write into four. Recorded shows the same
+rooms, prepared in advance.
+</details>
+
+<details>
+<summary><b>Instead of the fireplace I see “This fireplace needs WebGL 2”, or a black screen on Android</b></summary>
+<br>
+
+On Android the picture is drawn by **Android System WebView**, on Android 7–9 by Chrome. Update them in Google Play and open the app again. On a computer update the graphics driver.
+</details>
+
+<details>
+<summary><b>Can it damage an OLED screen?</b></summary>
+<br>
+
+The room stands still, and OLED screens do not like pictures that never change. An evening is fine, but do not leave it on for days.
+</details>
+
+<details>
+<summary><b>Is there a version for Macs with Intel, Linux or iPhone?</b></summary>
+<br>
+
+There are no ready builds. On an Intel Mac or Linux you can try to [run it from the source](#build-it-yourself), but nobody has checked that yet.
+</details>
+
+<details>
+<summary><b>What has it been tested on?</b></summary>
+<br>
+
+A Mac with an M4 chip, a Samsung Galaxy Tab S6 Lite tablet and a Xiaomi TV Box S. The Windows build has not been tested on a real computer yet, so if
+something is wrong there, please [tell me](https://github.com/megarohas/fireplace/issues).
+</details>
+
+<details>
+<summary><b>How do I update or remove it?</b></summary>
+<br>
+
+To update, download the new file and install it over the old one: the settings stay. To remove, delete it like any other app.
+</details>
+
+## How it works
+
+The room stands still, and only the fire moves. So the light is followed through the room with rays only once, separately for each part of the
+fire, and after that every frame just adds up ready pictures with the brightness the flames have right now. That is why the walls flicker in time with
+the fire, and it costs next to nothing.
+
+![The light of the left, middle and right part of the flames, of the embers, of the candles and the window, and their sum](docs/light-layers.jpg)
+
+*The light of the left, middle and right part of the flames; of the embers; of the candles and the window; and all of it together.*
+
+- **Rooms**: 670,000 to 860,000 triangles each, built by code. No downloaded models, no photo textures.
+- **Light**: path tracing on the graphics chip, 80 passes: about half a minute on an Apple M4.
+- **Fire**: a gas simulation in three layers, 60 steps per second.
+- **Yard**: up to 4.5 million triangles, computed in advance. Sky, snow, rain and drops on the glass are drawn on the fly.
+
+It is written in plain JavaScript and GLSL with [three.js](https://threejs.org), without a bundler. The whole story with all the details is in
+**[docs/how-it-works.md](docs/how-it-works.md)**.
+
+## Build it yourself
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```bash
+git clone https://github.com/megarohas/fireplace.git
+cd fireplace
 npm install
 npm start
 ```
 
-## Управление
-
-- кнопка внизу справа — меню: тема, вид за окном, громкость, сила огня, режим картинки
-- **F** или **F11** — полный экран (на Маке F11 обычно занята системой, поэтому есть F)
-- **Enter** — открыть меню с клавиатуры, стрелки — ходить по нему, **Esc** — закрыть
-- на телевизоре то же самое с пульта: OK, стрелки, «Назад»
-- если 3 секунды ничего не трогать, кнопка и курсор прячутся; забытое меню закрывается через 20
-
-Настройки сохраняются между запусками (localStorage).
-
-## Два режима картинки
-
-| | Live | Recorded |
-|---|---|---|
-| Огонь | симуляция газа, каждый раз новый | минутная запись по кругу |
-| Свет в комнате | просчитан лучами при запуске | просчитан заранее, лежит в файлах |
-| Мерцание стен, искры, погода, сила огня | живые | тоже живые |
-| Кому | компьютер с нормальной видеокартой | телевизор, планшет, старый ноутбук |
-
-На компьютере сначала включён Live, на Android — Recorded. Если Live уронил видеокарту,
-следующий запуск сам включит Recorded. Если Recorded не успевает, он сам рисует мельче.
-Видеочипы многих телефонов, планшетов и телевизоров Live не умеют: там эта кнопка в меню серая.
-
-## Сборка
+Builds for all systems go to `dist/`:
 
 ```bash
 npm run dist:mac
-```
-
-```bash
 npm run dist:win
-```
-
-```bash
 npm run dist:android
 ```
 
-Готовое складывается в `dist/`:
+The Mac version is built on a Mac, the Windows version on a Mac or on Windows, the Android version needs the Android SDK and JDK 17.
 
-- **Mac** (Apple Silicon) — `Fireplace-…-mac.dmg`. Программа не заверена у Apple, поэтому на чужом
-  Маке её придётся один раз разрешить в «Настройки → Конфиденциальность и безопасность».
-- **Windows** — установщик `…-windows-setup.exe` и `…-windows-portable.exe` без установки.
-  Собирается и с Мака.
-- **Android** — один APK на телефон, планшет и телевизор. Нужны Android SDK и JDK 17,
-  Gradle не нужен. Подписан отладочным ключом: для магазина приложений нужен свой, его задают
-  переменными `KEYSTORE` и `KEYSTORE_PASS`. Поставить: `adb install -r dist/Fireplace-…-android.apk`.
+Want another room, taller flames or thicker snow? **[docs/development.md](docs/development.md)** shows where everything is, what can be tuned and how
+to add a fireplace of your own. What has changed between versions is in the [changelog](CHANGELOG.md).
 
-## Как это устроено
+## Credits
 
-1. **Комната — настоящая 3D-сцена.** Тема складывает камни, доски и вещи из треугольников.
-   Видеокарта один раз пускает по сцене лучи и запоминает, как она освещена: отдельно светом левой,
-   средней и правой части пламени, отдельно светом углей, отдельно свечами, гирляндой и окном.
-2. **Пламя живое.** Это симуляция горячего газа в три слоя: за поленьями, между ними и перед ними.
-3. **Кадр.** Слои света складываются с той яркостью, какая у пламени прямо сейчас. Поэтому стены
-   мерцают вместе с огнём, а стоит это копейки: лучи заново не считаются.
-4. **Двор за окном** посчитан заранее (`assets/yard`), потому что в нём миллионы треугольников.
-   Свет фонаря, луны и неба лежит отдельно, рядом глубина. Небо, снег, дождь и капли на стекле
-   рисуются поверх на ходу.
-5. **Recorded** берёт шаг 1 из картинок (`assets/rooms`), а шаг 2 — из чёрно-белого видео
-   (`assets/fire.mp4`), где яркость — это жар. Шаг 3 остаётся живым.
+- [three.js](https://threejs.org), [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) and [Electron](https://www.electronjs.org).
+- Fire recordings from freesound.org, all released into the public domain (CC0): [BonnyOrbit](https://freesound.org/people/BonnyOrbit/sounds/484338/),
+  [jmehlferber](https://freesound.org/people/jmehlferber/sounds/370938/), [samarobryn](https://freesound.org/people/samarobryn/sounds/414767/).
 
-В режиме Live первые секунды после запуска, смены темы или размера окна видеокарта занята просчётом
-комнаты. Сначала показывается мягкий черновик, за полминуты он сам становится чётким.
+## License
 
-## Если поменял комнату, двор или огонь
-
-Режим Live увидит правку сразу. А запись надо снять заново:
-
-```bash
-npm run bake
-```
-
-Это минут пятнадцать на M4, окно не открывается. Можно по частям: `npm run bake -- rooms`
-(после правок в `src/themes`), `npm run bake -- yard` (двор), `npm run bake -- fire` (пламя, нужен
-`ffmpeg`). Черновик впятеро быстрее: `QUICK=0.2 npm run bake -- rooms`.
-
-## Где что лежит
-
-| Файл | Что делает |
-|---|---|
-| `main.js` | окно приложения на компьютере |
-| `index.html`, `style.css` | страница и вид меню |
-| `renderer.js` | настройки и главный цикл |
-| `src/menu.js` | меню, клавиши, пульт, прятки кнопки и курсора |
-| `src/stage.js` | связывает всё вместе: смена темы, размер окна, один кадр |
-| `src/live.js` | режим Live: комната и огонь считаются на ходу |
-| `src/recorded/` | режим Recorded; `format.js` — как устроена запись |
-| `src/audio.js` | гул огня и треск |
-| `src/themes/*.js` | три камина; `hearth.js` — общая топка с поленьями, `props.js` — общие вещи |
-| `src/yard/scene.js` | из чего построен двор |
-| `src/yard/window.js`, `window.glsl.js` | погода и вид через стекло |
-| `src/scene/kit.js` | «станки», которые делают формы: камень, доска, свеча, хвоя, листья |
-| `src/scene/materials.js` | таблица материалов: цвета, блеск, рельеф |
-| `src/scene/bake.js`, `bake.glsl.js` | просчёт света лучами |
-| `src/fire/flames.js`, `flames.glsl.js` | симуляция пламени |
-| `src/fire/sparks.js` | искры |
-| `src/view/compose.js`, `compose.glsl.js` | сборка кадра, свечение, цвет |
-| `src/view/tone.js` | таблица цвета: как яркость огня выглядит на экране |
-| `src/view/lights.js` | язычки свечей и лампочки |
-| `tools/bake.js` | снимает запись: `npm run bake` |
-| `tools/sound.mjs` | готовит звук треска из исходных записей |
-| `android/` | обёртка для Android: одна страница во весь экран |
-
-Файлы `*.glsl.js` — код для видеокарты.
-
-## Что подкрутить
-
-| Хочу | Где |
-|---|---|
-| языки выше или ниже | `src/fire/flames.js`: `uCooling` в `update()`, меньше — выше |
-| то же в режиме Recorded | `src/recorded/film.js`: `intensity` |
-| огонь спокойнее или злее | там же: `uGust` (порывы) и `uSwirl` (завитки) |
-| сильнее свет от огня на стенах | `src/stage.js`: `FIRELIGHT` |
-| тема светлее или темнее | файл темы: `light.exposure` |
-| сильнее свечение вокруг огня | `src/view/compose.js`: `uBloomAmount` |
-| другой цвет кирпича, дерева, камня | `src/scene/materials.js` |
-| убрать или подвинуть вещь | файл темы, функция `build()`: одна строка — одна вещь |
-| снег гуще, дождь сильнее | `src/yard/window.glsl.js`: строки `flakes(…)` и `streaks(…)` |
-| ярче фонарь или луна за окном | `src/yard/window.js`: таблица `LOOK` |
-| кнопка прячется быстрее | `src/menu.js`: `HIDE` |
-| резче или быстрее | `renderer.js`: `pixels` — сколько точек рисовать |
-
-## Как добавить тему
-
-1. Скопируй `src/themes/cottage.js` под новым именем, поменяй `label` и вещи в `build()`.
-2. Добавь её в `src/themes/index.js`. Кнопка в меню появится сама.
-3. Положи миниатюру `assets/<имя>.jpg`, 240×200.
-4. Сними её для режима Recorded: `npm run bake -- rooms`.
-
-Размеры в метрах: x вправо, y вверх, z на зрителя. Стена — z = 0, под топки — y = 0.
-
-## На что не наступить
-
-- `BURNERS` (число очагов) записано дважды: в `flames.js` и в шейдере `flames.glsl.js`. Менять вместе.
-- В шейдерах не возводить в степень ровно ноль: `pow(0.0, 1.5)` на видеочипах Mali (Android) даёт «не число»,
-  и от одной такой точки засвечивается вся комната. На Маке этого не видно.
-- В шейдерах с половинной точностью (`soft` в `compose.glsl.js`) координаты и время помечать `highp`,
-  иначе на Android картинка пойдёт ступеньками. На Маке этого тоже не видно.
-- На приставке Xiaomi один кадр занимает 28 миллисекунд из 33 возможных. Добавляешь что-то тяжёлое — проверь на ней.
-- `stone()` хорош для камней, но длинные узкие полосы кривит. Для них есть `block()` и `loft()`.
-- Стены построены до x = ±3,2 и y = 2,0. Если двигаешь их, поправь `wall` в `src/live.js`,
-  иначе на необычных экранах по краям появится чернота.
-- Ошибка в шейдере видна только в консоли страницы, в меню View → Toggle Developer Tools.
-- На Android нет `require` и `electron`: всё, что от них зависит, должно уметь работать без них
-  (смотри, как это сделано в `renderer.js`).
-- Новый файл библиотеки `three` надо добавить и в `android/build.sh`, и в `build.files` в `package.json`:
-  в сборки кладутся только нужные её части.
-
-## Откуда звук
-
-Треск нарезан из трёх записей настоящего огня с freesound.org, все отданы в общее пользование (CC0):
-[BonnyOrbit](https://freesound.org/people/BonnyOrbit/sounds/484338/),
-[jmehlferber](https://freesound.org/people/jmehlferber/sounds/370938/),
-[samarobryn](https://freesound.org/people/samarobryn/sounds/414767/).
+[MIT](LICENSE). The licenses of the libraries are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
