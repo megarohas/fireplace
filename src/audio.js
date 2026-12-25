@@ -1,92 +1,118 @@
-// Звук: ровный гул огня и треск поленьев. Всё синтезируется на лету, аудиофайлов нет.
+// Звук огня из трёх частей:
+//   гул     — шум, из которого оставлены только басы. Делается на лету;
+//   треск   — две петли из записи настоящего камина. Они разной длины (58 и 22 секунды),
+//             поэтому вместе почти не повторяются;
+//   щелчки  — отдельные куски той же записи. Их время, высоту и сторону выбирает случай.
+//             На громкий щелчок картинка отвечает снопом искр.
 //
-// Как это звучит, осталось прежним — код просто переехал сюда из renderer.js. Новое одно:
-// треск щёлкает и без звука (до первого клика), а о громких щелчках узнаёт картинка —
-// по ним из огня вылетают искры.
+// Файлы лежат в assets/sound/, готовит их tools/sound.mjs.
 
+const FOLDER = 'assets/sound/';
 const rand = (a, b) => a + Math.random() * (b - a);
+const load = async (name) => (await fetch(FOLDER + name)).arrayBuffer();
 
-export class Crackle {
-  /** state — настройки { volume, intensity }; onPop(сила 0..1) — треснуло полено. */
+export class FireSound {
+  /** state — настройки { volume, intensity }; onPop(сила 0..1) — громко щёлкнуло полено. */
   constructor(state, onPop) {
     this.state = state;
     this.onPop = onPop;
     this.ctx = null;
-    this.schedulePop();
+    this.pops = null;       // список щелчков, когда загрузится
+    this.#schedule();
   }
 
-  /** Браузерный движок разрешает звук только после клика или клавиши — оттуда и зовём. */
-  start() {
-    if (this.ctx) return;
-    const { state } = this, ctx = this.ctx = new AudioContext();
-    this.master = ctx.createGain();
-    this.master.gain.value = state.volume;
-    this.master.connect(ctx.destination);
+  /** Включить. Вернёт false, если система ждёт клика: тогда надо позвать ещё раз из клика. */
+  async start() {
+    if (this.ctx) await this.ctx.resume();
+    else {
+      this.ctx = new AudioContext();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.state.volume;
+      this.master.connect(this.ctx.destination);
+      this.#hum();
+      this.#crackle().catch((error) => console.error('Треск не загрузился:', error));
+    }
+    return this.ctx.state === 'running';
+  }
 
-    // белый шум — сырьё и для гула, и для щелчков
-    const len = ctx.sampleRate * 2;
-    this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = this.noise.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-
-    // низкий гул: шум через фильтр, пропускающий только басы
-    const roar = ctx.createBufferSource();
-    roar.buffer = this.noise;
-    roar.loop = true;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 220;
-    lp.Q.value = 0.7;
-    this.roarGain = ctx.createGain();
-    this.roarGain.gain.value = 0.5 * state.intensity;
-    roar.connect(lp).connect(this.roarGain).connect(this.master);
-    roar.start();
+  #hum() {
+    const { ctx, state } = this, noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource(), low = ctx.createBiquadFilter();
+    source.buffer = noise; source.loop = true;
+    low.type = 'lowpass'; low.frequency.value = 220; low.Q.value = 0.7;
+    this.hum = ctx.createGain();
+    this.hum.gain.value = 0.5 * state.intensity;
+    source.connect(low).connect(this.hum).connect(this.master);
+    source.start();
 
     // гул медленно «дышит»
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.37;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 0.18 * state.volume;
-    lfo.connect(lfoGain).connect(this.roarGain.gain);
-    lfo.start();
+    const breath = ctx.createOscillator(), depth = ctx.createGain();
+    breath.frequency.value = 0.37;
+    depth.gain.value = 0.18 * state.volume;
+    breath.connect(depth).connect(this.hum.gain);
+    breath.start();
   }
 
-  schedulePop() {
-    setTimeout(() => {
-      this.pop();
-      if (Math.random() < 0.3) setTimeout(() => this.pop(), rand(40, 160)); // двойной щелчок
-      this.schedulePop();
-    }, rand(25, 380) / this.state.intensity);
+  async #crackle() {
+    const { ctx } = this, info = JSON.parse(new TextDecoder().decode(await load('pops.json')));
+    const [calm, lively, track] = await Promise.all(['calm.ogg', 'lively.ogg', 'pops.flac'].map(async (n) => ctx.decodeAudioData(await load(n))));
+    const loop = (buffer, length) => {
+      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      source.buffer = buffer; source.loop = true; source.loopEnd = length;
+      source.connect(gain).connect(this.master);
+      source.start(0, rand(0, length));      // каждый запуск — с нового места
+      return gain.gain;
+    };
+    this.calm = loop(calm, info.loops.calm);
+    this.lively = loop(lively, info.loops.lively);
+    this.calm.value = this.lively.value = 0;
+    this.track = track;
+    this.pops = info.pops;
+    this.update();
   }
 
-  /** Один щелчок: короткий всплеск шума через узкий фильтр. */
-  pop() {
-    const { ctx } = this;
-    const loud = Math.random() < 0.12, vol = rand(0.15, 1) * (loud ? 2.2 : 1);
-    if (loud) this.onPop(Math.min(1, vol / 2.2));
-    if (!ctx || ctx.state !== 'running') return;
+  /** Когда щёлкнет в следующий раз: в среднем раз в секунду, чем сильнее огонь, тем чаще. */
+  #schedule() {
+    const pause = -Math.log(1 - Math.random()) * 1000 / Math.max(0.25, this.state.intensity);
+    setTimeout(() => { this.#event(); this.#schedule(); }, Math.min(pause, 6000));
+  }
 
-    const dur = rand(0.015, 0.07), now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noise;
-    src.playbackRate.value = rand(0.7, 1.6);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = rand(700, 6500);
-    bp.Q.value = rand(4, 14);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(vol, now + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    src.connect(bp).connect(g).connect(this.master);
-    src.start(now, rand(0, 1.5), dur + 0.02);
-    src.stop(now + dur + 0.05);
+  /** Щёлкнуло: или один громкий щелчок с искрами, или рассыпчатая дробь, или что-то тихое. */
+  #event() {
+    const luck = Math.random();
+    let after = 0;
+    if (luck < 0.17) {
+      const power = rand(0.35, 1);
+      this.onPop(power);
+      this.#pop(true, 0.5 * power, 0);
+      after = Math.floor(rand(0, 4));        // за громким часто сыплется мелочь
+    } else if (luck < 0.55) after = Math.floor(rand(3, 9));
+    else this.#pop(false, rand(0.05, 0.28), 0);
+    const side = rand(-0.5, 0.5);
+    for (let i = 0, t = 0.02; i < after; i++) { t += -Math.log(1 - Math.random()) * 0.045; this.#pop(false, rand(0.03, 0.2), t, side); }
+  }
+
+  #pop(big, loud, delay, side = rand(-0.55, 0.55)) {
+    const { ctx, pops } = this;
+    if (!pops || ctx.state !== 'running') return;
+    const list = pops.filter((p) => p.big === big), p = list[Math.floor(Math.random() * list.length)];
+    const source = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
+    source.buffer = this.track;
+    source.playbackRate.value = big ? rand(0.72, 1.05) : rand(0.85, 1.3);   // толще полено — ниже звук
+    gain.gain.value = loud;
+    pan.pan.value = side;
+    source.connect(gain).connect(pan).connect(this.master);
+    source.start(ctx.currentTime + delay, p.at, p.length);
   }
 
   /** Подхватить новые громкость и силу огня. */
   update() {
     if (!this.ctx) return;
-    this.master.gain.setTargetAtTime(this.state.volume, this.ctx.currentTime, 0.1);
-    this.roarGain.gain.setTargetAtTime(0.5 * this.state.intensity, this.ctx.currentTime, 0.1);
+    const { volume, intensity } = this.state, to = (param, value) => param?.setTargetAtTime(value, this.ctx.currentTime, 0.1);
+    to(this.master.gain, volume);
+    to(this.hum.gain, 0.5 * intensity);
+    to(this.calm, 1.5);
+    to(this.lively, 2.2 * Math.min(1.4, intensity));
   }
 }

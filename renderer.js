@@ -2,7 +2,7 @@
 // Картинку рисует src/stage.js, звук делает src/audio.js, сами камины — в src/themes/.
 
 import { Stage } from './src/stage.js';
-import { Crackle } from './src/audio.js';
+import { FireSound } from './src/audio.js';
 import { THEMES } from './src/themes/index.js';
 
 const { ipcRenderer } = require('electron');
@@ -23,7 +23,7 @@ try {
   console.error(error);
   $('loading').textContent = 'This fireplace needs WebGL 2, and it is not available here';
 }
-const sound = new Crackle(state, (power) => stage?.crackle(power));
+const sound = new FireSound(state, (power) => stage?.crackle(power));
 
 let last = performance.now();
 function loop(now) {
