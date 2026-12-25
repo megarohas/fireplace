@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Fireplace</title>
   <link rel="stylesheet" href="style.css">
   <!-- где лежат библиотеки: так import 'three' работает без сборщика -->
@@ -25,17 +26,33 @@
 
   <div id="panel">
     <div id="themes"></div>
-    <label for="vol">Volume <output id="volValue"></output></label>
-    <input type="range" id="vol" min="0" max="100" value="60">
-    <label for="intensity">Flame intensity <output id="intensityValue"></output></label>
-    <input type="range" id="intensity" min="10" max="200" value="100">
+
+    <div id="outside">
+      <h2>Outside the window</h2>
+      <div class="choice" id="season"></div>
+      <div class="choice" id="weather"></div>
+    </div>
+
+    <div id="sliders">
+      <label for="vol">Volume <output id="volValue"></output></label>
+      <input type="range" id="vol" min="0" max="100">
+      <label for="intensity">Flame intensity <output id="intensityValue"></output></label>
+      <input type="range" id="intensity" min="10" max="200">
+    </div>
+
+    <div id="picture">
+      <h2>Picture</h2>
+      <div class="choice" id="mode"></div>
+      <p id="modeHint"></p>
+    </div>
+
     <div class="foot">
       <span>Esc — close menu</span>
       <button id="full">Fullscreen <kbd>F</kbd></button>
     </div>
   </div>
 
-  <div id="soundhint">click anywhere to enable sound</div>
+  <div id="hint"></div>
   <script type="module" src="renderer.js"></script>
 </body>
 </html>

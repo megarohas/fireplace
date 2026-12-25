@@ -14,6 +14,7 @@ const WINDOW = [-1.47, 1.12, -0.16];   // середина стекла
 
 export default {
   label: 'Cottage',
+  window: true,            // в этой комнате есть окно: меню покажет погоду и время года
   view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.08, minWidth: 1.25 },
   light: { sky: [0.050, 0.060, 0.085], bounce: [0.085, 0.080, 0.075], window: [0.35, 0.55, 0.95], still: 1, exposure: 1.2 },
 

@@ -1,21 +1,29 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
-body { font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #eadcc8; user-select: none; }
+body {
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #eadcc8;
+  user-select: none; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+/* рамка у того, что выбрано клавишами или пультом; от мыши она не появляется */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid #ffd9a6; outline-offset: 2px; }
 body.idle { cursor: none; }
 
 /* cover: пока окно тянут мышью, старая картинка обрезается, а не сплющивается */
 canvas { display: block; width: 100vw; height: 100vh; object-fit: cover; }
 
-#loading, #soundhint {
-  position: fixed; left: 50%; transform: translateX(-50%);
+#loading, #hint {
+  position: fixed; left: 50%; transform: translateX(-50%); white-space: nowrap;
   color: rgba(255, 226, 190, 0.55); letter-spacing: 0.02em; pointer-events: none;
   transition: opacity 1s;
 }
 #loading { top: 50%; font-size: 15px; animation: breathe 2.4s ease-in-out infinite; }
 @keyframes breathe { 50% { color: rgba(255, 226, 190, 0.25); } }
-#soundhint { bottom: 26px; text-shadow: 0 1px 6px #000; animation: leave 1.5s 9s forwards; }
+#hint { bottom: 26px; opacity: 0; text-shadow: 0 1px 6px #000; }
+#hint.show { animation: hint 9s; }
+@keyframes hint { 8%, 85% { opacity: 1; } }
 .gone { opacity: 0; }
-@keyframes leave { to { opacity: 0; } }
 
 #gear {
   position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px;
@@ -25,10 +33,11 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: cover; }
 }
 #gear:hover { opacity: 1; background: rgba(60, 38, 22, 0.7); }
 #gear svg { width: 20px; fill: none; stroke: #f0d9ba; stroke-width: 1.7; stroke-linecap: round; }
-body.idle #gear { opacity: 0; }
+body.idle #gear { opacity: 0; pointer-events: none; }
 
 #panel {
-  position: fixed; right: 20px; bottom: 76px; width: 348px; padding: 14px;
+  position: fixed; right: 20px; bottom: 76px; width: 348px; max-width: calc(100vw - 40px); padding: 14px;
+  max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: none;
   background: rgba(22, 15, 11, 0.62); border: 1px solid rgba(255, 214, 165, 0.14); border-radius: 18px;
   backdrop-filter: blur(26px) saturate(1.3); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
   opacity: 0; transform: translateY(10px); visibility: hidden;
@@ -51,6 +60,14 @@ body.idle #gear { opacity: 0; }
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
 }
 
+h2 { margin: 0 2px 7px; font: inherit; color: rgba(240, 222, 198, 0.8); }
+.choice { display: flex; gap: 2px; padding: 3px; margin-bottom: 8px; border-radius: 11px; background: rgba(255, 226, 190, 0.07); }
+.choice button { flex: 1; padding: 6px 2px; border: 0; border-radius: 8px; background: none; color: rgba(240, 222, 198, 0.62); transition: background 0.18s, color 0.18s; }
+.choice button:hover { color: #fff1dd; }
+.choice button.active { background: rgba(255, 171, 87, 0.92); color: #2a1608; font-weight: 600; }
+#outside { margin-bottom: 16px; }
+#modeHint { margin: 0 2px 14px; font-size: 12px; color: rgba(240, 222, 198, 0.5); }
+
 label { display: flex; justify-content: space-between; margin: 0 2px 7px; color: rgba(240, 222, 198, 0.8); }
 output { color: rgba(240, 222, 198, 0.5); font-variant-numeric: tabular-nums; }
 input[type=range] {
@@ -62,6 +79,25 @@ input[type=range]::-webkit-slider-thumb {
 }
 
 .foot { display: flex; justify-content: space-between; align-items: center; margin: 0 2px; font-size: 12px; color: rgba(240, 222, 198, 0.42); }
-.foot button { padding: 6px 10px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; color: #eadcc8; background: rgba(255, 226, 190, 0.09); }
+.foot button { padding: 6px 10px; border: 0; border-radius: 8px; color: #eadcc8; background: rgba(255, 226, 190, 0.09); }
 .foot button:hover { background: rgba(255, 226, 190, 0.17); }
 kbd { margin-left: 5px; font: inherit; opacity: 0.5; }
+
+/* низкий экран (телефон на боку, телевизор): меню в две колонки */
+@media (max-height: 560px) and (min-width: 640px) {
+  #panel.open { display: grid; }
+  #panel { width: 640px; grid-template-columns: 1fr 1fr; gap: 0 22px; align-items: start; bottom: 70px; max-height: calc(100vh - 80px); }
+  #outside { grid-column: 1; } #sliders { grid-column: 2; grid-row: 1; } #picture { grid-column: 2; grid-row: 2; }
+  .foot { grid-column: 1 / 3; }
+}
+
+/* живое размытие под меню слабой видеокарте не по силам: вместо него плотный фон */
+body.android #panel, body.android #gear { backdrop-filter: none; }
+body.android #panel { background: rgba(24, 16, 12, 0.92); }
+
+/* телевизор: смотрят с дивана, поэтому всё крупнее */
+body.tv { font-size: 16px; }
+body.tv #panel { width: 800px; padding: 18px; }
+body.tv .theme { height: 100px; }
+body.tv .theme span, body.tv #modeHint { font-size: 14px; }
+body.tv #hint { font-size: 18px; }

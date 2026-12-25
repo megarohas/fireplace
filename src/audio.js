@@ -35,6 +35,9 @@ export class FireSound {
     return this.ctx.state === 'running';
   }
 
+  /** Замолчать на время: приложение свернули. */
+  pause(yes) { if (yes) this.ctx?.suspend(); else this.ctx?.resume(); }
+
   #hum() {
     const { ctx, state } = this, noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;

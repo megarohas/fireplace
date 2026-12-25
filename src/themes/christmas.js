@@ -16,6 +16,7 @@ const WINDOW = [-1.49, 1.12, -0.10];   // середина стекла
 export default {
   label: 'Christmas',
   seed: 24,
+  window: true,
   view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.08, minWidth: 1.25 },
   light: { sky: [0.110, 0.105, 0.110], bounce: [0.095, 0.090, 0.085], window: [0.35, 0.55, 0.95], still: 1, exposure: 1.2 },
 
