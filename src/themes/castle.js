@@ -14,7 +14,7 @@ const GOLD = '#c8952f';
 export default {
   label: 'Castle',
   seed: 12,
-  view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.02, minWidth: 1.25 },
+  view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.08, minWidth: 1.25 },
   light: { sky: [0.080, 0.094, 0.130], bounce: [0.090, 0.085, 0.080], window: [0.30, 0.45, 0.90], still: 1, exposure: 1.25 },
 
   build(kit) {

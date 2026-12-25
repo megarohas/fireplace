@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { opening, outset, hole, brickRows, stone, block, loft, lathe, blob, needles } from '../scene/kit.js';
 import { firebox, logs } from './hearth.js';
-import { arch, mortarWall, candle, floorBoards, winterWindow, twigsAlong, bow, bauble } from './props.js';
+import { arch, mortarWall, candle, floorBoards, yardWindow, twigsAlong, bow, bauble } from './props.js';
 
 const DOOR = { width: 1.10, height: 0.80, rise: 0.10, top: 'arch' };
 const FLOOR = -0.075;
@@ -11,10 +11,12 @@ const SHELF = 1.235;      // верх каминной полки
 const WARM = '#ffc67e';   // цвет лампочек
 const TOYS = ['#b3101c', '#d8a02f', '#b3101c', '#1f6b3a', '#d8a02f', '#c9ccd4'];
 
+const WINDOW = [-1.49, 1.12, -0.10];   // середина стекла
+
 export default {
   label: 'Christmas',
   seed: 24,
-  view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.02, minWidth: 1.25 },
+  view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.08, minWidth: 1.25 },
   light: { sky: [0.110, 0.105, 0.110], bounce: [0.095, 0.090, 0.085], window: [0.35, 0.55, 0.95], still: 1, exposure: 1.2 },
 
   build(kit) {
@@ -24,7 +26,7 @@ export default {
     bricks(kit, line);
     portal(kit);
     walls(kit);
-    winterWindow(kit, [-1.46, 1.10, -0.10], 0.42, 0.68, { frame: 'paintWood', tint: '#ffffff' });
+    windowCorner(kit, WINDOW);
 
     // полированная плита очага, паркет и ковёр
     kit.add(block(2.30, 0.07, 0.46, { round: 0.008 }), 'slab', { at: [0, -0.035, 0.19], tint: '#8c8f8b' });
@@ -42,6 +44,44 @@ export default {
     treat(kit, [0.66, 0, 0.285]);
   },
 };
+
+/** Окно: сверху хвойная гирлянда с огоньками, в стекле бумажная звезда, на подоконнике ёлочки. */
+function windowCorner(kit, [x, y, z]) {
+  const r = kit.random, top = y + 0.49 + 0.115, low = y - 0.49 + 0.006;
+  yardWindow(kit, WINDOW, { frame: 'paintWood', tint: '#ffffff', deep: 0.16 });
+  const { list, curve, total } = twigsAlong(r, [[x - 0.41, y + 0.16, z + 0.075], [x - 0.405, y + 0.40, z + 0.085], [x - 0.36, top - 0.01, z + 0.09], [x - 0.16, top - 0.030, z + 0.10], [x, top + 0.010, z + 0.10], [x + 0.16, top - 0.030, z + 0.10], [x + 0.36, top - 0.01, z + 0.09], [x + 0.405, y + 0.40, z + 0.085], [x + 0.41, y + 0.26, z + 0.075]], { perMeter: 230, length: 0.062 });
+  kit.add(needles(list, { perMeter: 430, length: 0.024, width: 0.0021, random: r }), 'needle');
+  const count = Math.round(total / 0.07);
+  for (let i = 0; i < count; i++) {
+    const p = curve.getPointAt((i + 0.5) / count), a = i * 2.1, at = [p.x + Math.cos(a) * 0.016, p.y + Math.sin(a) * 0.022, p.z + 0.036];
+    kit.sprite('bulb', at, 0.014, WARM, 1.0);
+    if (i % 6 === 3) kit.light([at[0], at[1], at[2] + 0.03], [0.10, 0.03, 0.02], WARM, 0.016);
+  }
+  for (let i = 0; i < 12; i++) { const p = curve.getPointAt(0.04 + 0.92 * (i + 0.5) / 12); bauble(kit, [p.x, p.y - 0.022, p.z + 0.046], r.range(0.014, 0.022), TOYS[i % TOYS.length], i % 4 ? 'gloss' : 'glaze'); }
+  bow(kit, [x, top + 0.005, z + 0.155], 0.075, '#a50f19');
+
+  // звезда из бумажных лучей, светится изнутри
+  const star = [x, y + 0.300, z + 0.030], ball = new THREE.IcosahedronGeometry(1, 1).attributes.position, seen = new Set(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < ball.count; i++) {
+    const d = new THREE.Vector3().fromBufferAttribute(ball, i), key = d.toArray().map((v) => v.toFixed(2)).join();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const long = 0.062, ray = new THREE.ConeGeometry(0.0165, long, 4, 1).toNonIndexed(); ray.computeVertexNormals();
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(...star).addScaledVector(d, 0.018 + long / 2), new THREE.Quaternion().setFromUnitVectors(up, d), new THREE.Vector3(1, 1, 1));
+    kit.add(ray, 'light', { matrix: m, tint: ['#ffb950', '#ff9a38', '#ffc970'][seen.size % 3], glow: 0.62 + 0.55 * Math.max(0, d.z) });
+  }
+  kit.add(loft([[star[0], star[1] + 0.07, star[2]], [star[0], y + 0.485, star[2]]], 0.0012, { around: 5 }), 'matte', { tint: '#e8dcc0' });
+  kit.light([star[0], star[1], star[2] + 0.03], 0.05, '#ffae4e', 0.030);
+
+  // деревянные ёлочки и свеча
+  for (const [dx, h, tint] of [[-0.20, 0.150, '#4f7d56'], [-0.105, 0.105, '#e9e1d2'], [0.21, 0.125, '#b3222a']]) {
+    const profile = [[0, 0], [0.020, 0], [0.020, 0.006], [0.005, 0.008], [0.005, 0.020]];
+    for (let k = 0; k < 4; k++) { const b = 0.020 + (h - 0.020) * k / 4, w = 0.034 * (1 - k * 0.22) * h / 0.13; profile.push([w, b], [w * 0.42, b + (h - 0.020) / 4 * 0.98]); }
+    profile.push([0, h]);
+    kit.add(lathe(profile, 40), 'matte', { at: [x + dx, low, z + 0.075], tint });
+  }
+  candle(kit, [x + 0.095, low, z + 0.080], 0.021, 0.060);
+}
 
 /** Кирпич вокруг проёма: замок из клиньев и ряды с перевязкой. */
 function bricks(kit, line) {
@@ -83,7 +123,7 @@ function portal(kit) {
 
 /** Стены: тёмно-зелёные панели с рамками, над полкой гладкая стена. */
 function walls(kit) {
-  const paint = '#7fa991', z = -0.10, [x0, x1, y0, y1] = [-1.70, -1.22, 0.74, 1.46]; // вырез под окно
+  const paint = '#7fa991', z = -0.10, [x0, x1, y0, y1] = [WINDOW[0] - 0.30, WINDOW[0] + 0.30, WINDOW[1] - 0.49, WINDOW[1] + 0.49]; // вырез под окно
   const slab = (a, b, c, d) => kit.add(new THREE.PlaneGeometry(b - a, d - c), 'plaster', { at: [(a + b) / 2, (c + d) / 2, z], tint: paint });
   slab(-3.4, x0, FLOOR, 2.1); slab(x1, -0.94, FLOOR, 2.1); slab(x0, x1, FLOOR, y0); slab(x0, x1, y1, 2.1); slab(0.94, 3.4, FLOOR, 2.1);
   kit.add(new THREE.PlaneGeometry(1.94, 1.0), 'plaster', { at: [0, 1.60, -0.02], tint: paint });
@@ -111,7 +151,7 @@ function rug(kit, y) {
 /** Хвойная гирлянда по краю полки, концы свисают по бокам. Лампочки, шары, шишки, банты. */
 function garland(kit) {
   const r = kit.random, y = SHELF + 0.022, z = 0.180;
-  const path = [[-1.150, 0.70, 0.130], [-1.150, 0.95, 0.155], [-1.135, 1.17, 0.185], [-1.05, y, z], [-0.7, y + 0.010, z], [-0.35, y - 0.004, z + 0.01], [0, y + 0.008, z], [0.35, y - 0.004, z + 0.01], [0.7, y + 0.010, z], [1.05, y, z], [1.135, 1.17, 0.185], [1.150, 0.95, 0.155], [1.150, 0.70, 0.130]];
+  const path = [[-1.140, 0.90, 0.140], [-1.140, 1.03, 0.158], [-1.130, 1.17, 0.185], [-1.05, y, z], [-0.7, y + 0.010, z], [-0.35, y - 0.004, z + 0.01], [0, y + 0.008, z], [0.35, y - 0.004, z + 0.01], [0.7, y + 0.010, z], [1.05, y, z], [1.130, 1.17, 0.185], [1.140, 1.03, 0.158], [1.140, 0.90, 0.140]];
   const { list, curve, total } = twigsAlong(r, path, { perMeter: 250, length: 0.088 });
   kit.add(needles(list, { perMeter: 430, length: 0.028, width: 0.0023, random: r }), 'needle');
 

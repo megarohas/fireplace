@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- настройки: живут в localStorage, ключ прежний ----------
 const STATE_KEY = 'fireplace-state-v2';
-const state = { theme: 'cottage', volume: 0.6, intensity: 1.0 };
+const state = { theme: 'cottage', season: 'winter', weather: 'snow', volume: 0.6, intensity: 1.0 };
 try { Object.assign(state, JSON.parse(localStorage.getItem(STATE_KEY) || '{}')); } catch { /* испорчены — берём обычные */ }
 if (!THEMES[state.theme]) state.theme = 'cottage';
 const save = () => localStorage.setItem(STATE_KEY, JSON.stringify(state));
@@ -35,6 +35,7 @@ function loop(now) {
 if (stage) {
   stage.onReady = () => $('loading').classList.add('gone');
   stage.setTheme(state.theme);
+  stage.setYard(state.season, state.weather);
   // видеокарта сбросилась (сон, обновление драйвера) и всё забыла: проще начать заново
   $('c').addEventListener('webglcontextlost', () => setTimeout(() => location.reload(), 1000));
   // сборка сцены занимает около секунды: сначала даём странице показать надпись

@@ -1,7 +1,8 @@
 // Вещи, которые встречаются не в одной теме: свечи, книги, картина, арка, полы и стены.
 
 import * as THREE from 'three';
-import { stone, block, loft, lathe, blob, outset } from '../scene/kit.js';
+import { stone, block, loft, lathe, leaves, blob, noise, outset } from '../scene/kit.js';
+import { GLASS } from '../yard/scene.js';
 
 /** Каменная рамка вокруг проёма: клинья по своду и блоки по бокам. */
 export function arch(kit, line, { thickness, piece, depth, material, tints, out = 0.03, round = 0.014, rough = 0.0035, gap = 0.007 }) {
@@ -123,33 +124,75 @@ export function picture(kit, [x, y, z], w, h) {
   flat([[0, 0], [0.34, 0], [0.16, 0.12], [0, 0.17]], '#24302a', 9);
 }
 
-/** Окно с переплётом: синие сумерки, ели, снег на карнизе; снаружи падает снег (см. view/lights.js). */
-export function winterWindow(kit, [x, y, z], w, h, { frame = 'plank', tint = '#e8d2b8' } = {}) {
-  const r = kit.random, far = z - 0.15, low = y - h / 2;
-  // небо от тёмного верха к светлому горизонту — полосами, стекло их размоет
-  for (let i = 0; i < 12; i++) {
-    const t = i / 11, c = new THREE.Color('#0d1e42').lerp(new THREE.Color('#5d82b8'), Math.pow(1 - t, 2.2));
-    kit.add(new THREE.PlaneGeometry(w + 0.3, (h + 0.3) / 12 + 0.002), 'light', { at: [x, low - 0.05 + (h + 0.2) * (i + 0.5) / 12, far], tint: '#' + c.getHexString(), glow: 0.42 });
-  }
-  const hill = new THREE.Shape(); hill.moveTo(-w, -0.2); hill.lineTo(w, -0.2); hill.lineTo(w, 0.11);
-  hill.bezierCurveTo(w * 0.4, 0.17, w * 0.1, 0.07, -w * 0.3, 0.12); hill.lineTo(-w, 0.15);
-  kit.add(new THREE.ShapeGeometry(hill, 20), 'light', { at: [x, low, far + 0.01], tint: '#7f9fce', glow: 0.36 });
-  for (let i = 0; i < 9; i++) {
-    const cx = x + r.range(-w * 0.62, w * 0.62), th = r.range(0.16, 0.40) * h / 0.7, dark = r.range(0.05, 0.10);
-    for (let k = 0; k < 5; k++) {
-      const s = 1 - k * 0.19;
-      kit.add(new THREE.ConeGeometry(th * 0.20 * s, th * 0.36, 9, 1, true), 'light', { at: [cx, low + 0.09 + th * (0.10 + k * 0.17), far + 0.02 + i * 0.003], tint: '#1c3553', glow: dark });
+/**
+ * Окно на улицу: рама, переплёт и подоконник. Самого двора в комнате нет: лучи улетают сквозь
+ * проём, и compose.js вставляет туда живой вид из src/yard/window.js.
+ * [x, y, z] — середина стекла, размер стекла у всех окон одинаковый (GLASS).
+ */
+export function yardWindow(kit, [x, y, z], { frame = 'plank', tint = '#e8d2b8', deep = 0.12 } = {}) {
+  const { width: w, height: h, columns, rows } = GLASS, low = y - h / 2;
+  const bar = (bw, bh, bx, by, d, dz = 0) => kit.add(block(bw, bh, d, { round: 0.005 }), frame, { at: [x + bx, y + by, z + dz], tint });
+  // наличник: плоская доска и валик поверх, сверху карниз
+  for (const s of [-1, 1]) { bar(0.075, h + 0.09, s * (w / 2 + 0.034), 0, 0.034, 0.018); bar(0.020, h + 0.09, s * (w / 2 + 0.066), 0, 0.050, 0.022); }
+  bar(w + 0.15, 0.075, 0, h / 2 + 0.034, 0.034, 0.018); bar(w + 0.19, 0.024, 0, h / 2 + 0.080, 0.070, 0.030); bar(w + 0.23, 0.016, 0, h / 2 + 0.099, 0.086, 0.036);
+  // створка и переплёт
+  for (const s of [-1, 1]) { bar(0.026, h, s * (w / 2 - 0.010), 0, 0.034, -0.022); bar(w, 0.026, 0, s * (h / 2 - 0.010), 0.034, -0.022); }
+  for (let i = 1; i < columns; i++) bar(0.020, h, (i / columns - 0.5) * w, 0, 0.026, -0.022);
+  for (let i = 1; i < rows; i++) bar(w, 0.016, 0, (i / rows - 0.5) * h, 0.026, -0.022);
+  // подоконник с полочкой под ним
+  kit.add(block(w + 0.26, 0.030, deep, { round: 0.010 }), frame, { at: [x, low - 0.010, z + deep / 2 - 0.02], tint });
+  bar(w + 0.16, 0.045, 0, -h / 2 - 0.046, 0.024, 0.014);
+  // холодный отсвет улицы на раме
+  kit.light([x, y + 0.05, z + 0.05], [w * 0.35, h * 0.36, 0.02], '#7fa2e6', 0.045);
+  kit.glass = { at: [x, y, z - 0.022], size: [w, h] };
+}
+
+/** Штора, собранная складками и подхваченная лентой. side: −1 левая, 1 правая. */
+export function curtain(kit, [x, y, z], h, { side = 1, wide = 0.17, folds = 5, tint = '#ffffff', material = 'check', tie = 0.60 } = {}) {
+  const across = folds * 14, down = 70, pos = [], loc = [], idx = [], seed = side * 7.3;
+  for (let j = 0; j <= down; j++) {
+    const v = j / down, near = Math.exp(-(((v - tie) / 0.085) ** 2)), below = v > tie ? 1 : 0;
+    // у ленты ткань собрана к краю окна, ниже снова расходится
+    const width = wide * (1 - 0.62 * near) * (below ? 0.80 + 0.12 * (v - tie) : 1), shift = side * wide * (0.42 * near + below * 0.10);
+    for (let i = 0; i <= across; i++) {
+      const u = i / across, wave = Math.sin(u * folds * 6.283 + 0.7 * noise(v * 2.2, seed, u * 3)), deep = 0.016 * (0.55 + 0.45 * Math.min(1, v * 4)) * (1 + 0.5 * near);
+      pos.push(x + shift + (u - 0.5) * width, y - v * h, z + wave * deep + 0.010 * noise(u * 4, v * 3, seed) + 0.012 * near);
+      loc.push(u * wide * 1.9, v * h, 0);
     }
   }
-  const bar = (bw, bh, bx, by, d) => kit.add(block(bw, bh, d, { round: 0.004 }), frame, { at: [x + bx, y + by, z + 0.004], tint });
-  bar(w + 0.10, 0.050, 0, h / 2 + 0.02, 0.07); bar(0.046, h + 0.02, -w / 2 - 0.022, 0, 0.07); bar(0.046, h + 0.02, w / 2 + 0.022, 0, 0.07);
-  bar(0.018, h, 0, 0, 0.03); bar(w, 0.018, 0, 0, 0.03);
-  kit.add(block(w + 0.16, 0.032, 0.13, { round: 0.008 }), frame, { at: [x, low - 0.018, z + 0.045], tint });
-  // снег снаружи по низу каждого стекла
-  for (const [sy, high] of [[low + 0.008, 0.030], [y + 0.012, 0.016]]) for (const s of [-1, 1])
-    kit.add(blob(1, { detail: 3, rough: 0.12, freq: 3, squash: [w * 0.24, high, 0.03], seed: s * 3 + sy * 9 }), 'light', { at: [x + s * w * 0.25, sy, z - 0.022], tint: '#a9c4ea', glow: 0.40 });
-  kit.light([x + 0.04, y, z + 0.06], [w * 0.3, h * 0.33, 0.02], '#6f9be0', 0.05);
-  kit.snow = { at: [x, y, z - 0.085], size: [w, h] };
+  const n = across + 1;
+  for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('local', new THREE.Float32BufferAttribute(loc, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  kit.add(g, material, { tint });
+  // лента
+  const at = y - tie * h, cx = x + side * wide * 0.42, band = [];
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283; band.push([cx + Math.cos(a) * wide * 0.215, at + side * 0.012 * Math.cos(a), z + 0.010 + Math.sin(a) * 0.036]); }
+  kit.add(loft(band, 0.009, { around: 10, step: 0.008, flat: 0.5, caps: false }), 'matte', { tint: '#efe6d2' });
+}
+
+/** Герань в глиняном горшке. */
+export function geranium(kit, [x, y, z], size = 1) {
+  const r = kit.random, s = size, green = [];
+  kit.add(lathe([[0, 0], [0.040, 0], [0.052, 0.078], [0.058, 0.079], [0.058, 0.096], [0.049, 0.096], [0.046, 0.082], [0, 0.080]], 40), 'matte', { at: [x, y, z], scale: s, tint: '#b0663f' });
+  for (let i = 0; i < 150; i++) { const a = r.next() * 6.283, d = Math.sqrt(r.next()) * 0.085; green.push([x + Math.cos(a) * d * s, y + (0.095 + r.range(0, 0.085) * (1.15 - d / 0.1)) * s, z + Math.sin(a) * d * 0.7 * s]); }
+  kit.add(leaves(r, green, 0.036 * s, { round: true }), 'leaf', { tint: '#6f9a45' });
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4, d = 0.018 + 0.008 * i, tip = [x + Math.cos(a) * d * s, y + (0.215 + r.range(-0.02, 0.035)) * s, z + Math.sin(a) * d * 0.7 * s], list = [];
+    kit.add(loft([[x, y + 0.09 * s, z], [(x + tip[0]) / 2, y + 0.16 * s, (z + tip[2]) / 2], tip], 0.0014 * s, { around: 5, step: 0.02 }), 'leaf', { tint: '#7fa64f' });
+    for (let k = 0; k < 34; k++) { const b = r.next() * 6.283, c = Math.sqrt(r.next()) * 0.020 * s; list.push([tip[0] + Math.cos(b) * c, tip[1] + r.range(-0.006, 0.010) * s, tip[2] + Math.sin(b) * c]); }
+    kit.add(leaves(r, list, 0.015 * s, { slim: 0.95 }), 'leaf', { tint: r.pick(['#d8222c', '#e33a3a', '#c71b28']) });
+  }
+}
+
+/** Карниз для штор: прут с шариками на концах. */
+export function curtainRod(kit, [x, y, z], w, material = 'iron') {
+  kit.add(loft([[x - w / 2, y, z], [x, y, z], [x + w / 2, y, z]], 0.0085, { around: 14, step: 0.1 }), material);
+  for (const s of [-1, 1]) {
+    kit.add(blob(0.018, { detail: 4 }), material, { at: [x + s * w / 2, y, z] });
+    kit.add(loft([[x + s * (w / 2 - 0.05), y, z], [x + s * (w / 2 - 0.05), y, z - 0.05]], 0.006, { around: 10 }), material);
+  }
 }
 
 /** Веточки вдоль пути — основа гирлянды и венка: их потом обрастает хвоя. */

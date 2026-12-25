@@ -67,6 +67,8 @@ uniform sampler3D uNoise;
 uniform vec4 uRect[3];              // где на экране лежит каждый слой пламени: угол и размер
 uniform float uTime, uAspect, uFlame, uEmbers, uFlash, uStill;
 uniform vec3 uFireTint, uEmberTint;
+uniform sampler2D uYard;            // живой вид за окном
+uniform vec4 uGlass;                // где на экране стекло: угол и размер; ширина 0 — окна нет
 out vec4 outColor;
 
 // Сглаженное чтение (кубический сплайн за четыре выборки): с обычным видны квадратики сетки
@@ -119,6 +121,11 @@ void main() {
   // сами раскалённые места: чем жарче, тем желтее
   float hotSpot = d.a * glow * (1.0 + uFlash);
   color += vec3(1.0, 0.17, 0.018) * hotSpot * 1.9 + vec3(1.0, 0.50, 0.11) * hotSpot * hotSpot * 1.5;
+
+  // в окно луч улетел наружу: там двор
+  vec2 g = (vUv - uGlass.xy) / max(uGlass.zw, vec2(1e-5));
+  if (e.a > 0.0 && uGlass.z > 0.0 && max(abs(g.x - 0.5), abs(g.y - 0.5)) < 0.53)
+    color += textureLod(uYard, clamp(g, 0.002, 0.998), 0.0).rgb * e.a;
 
   // три слоя пламени; маски в альфе прячут огонь за поленьями и за краем топки
   color += (flameColor(gasAt(0, vUv)) * a.a + flameColor(gasAt(1, vUv)) * b.a + flameColor(gasAt(2, vUv)) * c.a) * uFlame;

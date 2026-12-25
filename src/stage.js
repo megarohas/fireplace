@@ -1,5 +1,5 @@
 // Сцена целиком: связывает комнату, пламя, искры и сборку кадра.
-// renderer.js зовёт отсюда только setTheme(), resize(), frame() и crackle().
+// renderer.js зовёт отсюда только setTheme(), setYard(), resize(), frame() и crackle().
 
 import * as THREE from 'three';
 import { SceneKit } from './scene/kit.js';
@@ -8,6 +8,7 @@ import { Flames } from './fire/flames.js';
 import { Sparks } from './fire/sparks.js';
 import { View } from './view/compose.js';
 import { Lights } from './view/lights.js';
+import { YardWindow } from './yard/window.js';
 import { THEMES } from './themes/index.js';
 import { FLAME_SIZE, PLANES, FIRE_LIGHTS, BURNERS } from './themes/hearth.js';
 
@@ -28,6 +29,7 @@ export class Stage {
     this.sparks = new Sparks();
     this.lights = new Lights(noise);
     this.view = new View(this.renderer, noise);
+    this.yard = new YardWindow(this.renderer, noise);
     this.time = 0; this.flash = 0;
     this.fade = 0;              // 0 — темно, 1 — видно
     this.wanted = null;         // тема, которую попросили; соберём, когда картинка погаснет
@@ -38,6 +40,9 @@ export class Stage {
 
   /** Сменить тему: огонь гаснет, в темноте собираем новую комнату, потом он разгорается. */
   setTheme(name) { this.wanted = name; }
+
+  /** Что за окном: время года и погода. */
+  setYard(season, weather) { this.yard.setWeather(weather); this.yard.setSeason(season).catch((error) => console.error('Двор не загрузился:', error)); }
 
   /** Окно изменило размер. Пока его тянут мышью, показываем старую картинку. */
   resize() { this.resizeAt = performance.now() + 160; }
@@ -50,7 +55,8 @@ export class Stage {
     theme.build(kit);
     this.theme = theme;
     this.room.setScene(kit, { planes: PLANES, fire: FIRE_LIGHTS, ...theme.light });
-    this.lights.set(kit.sprites, kit.snow);
+    this.lights.set(kit.sprites);
+    this.glass = kit.glass;      // в замке окна нет
     this.#order();
   }
 
@@ -69,7 +75,8 @@ export class Stage {
   #show() {
     const { target: { width, height }, view } = this.room;
     this.renderer.setSize(width, height, false);
-    this.view.resize(width, height, view, FLAME_SIZE);
+    this.view.resize(width, height, view, FLAME_SIZE, this.glass);
+    if (this.glass) this.yard.resize(this.view.glass.z * width, this.view.glass.w * height);
     this.sparks.setView(view); this.lights.setView(view);
     this.dark = false;
     this.onReady();
@@ -98,12 +105,14 @@ export class Stage {
     this.sparks.update(dt, intensity);
     if (!this.wanted && !this.dark) this.fade = Math.min(1, this.fade + dt / 1.6);
 
-    // искры и снег видны только там, где перед ними нет камня; пока нет чистовика — маска из черновика
+    if (this.glass) this.yard.render(dt, this.time);
+
+    // искры видны только там, где перед ними нет камня; пока нет чистовика — маска из черновика
     const mask = (this.room.samples ? this.room.target : this.room.draft).textures[1];
-    this.sparks.material.uniforms.uMask.value = this.lights.snowMaterial.uniforms.uMask.value = mask;
+    this.sparks.material.uniforms.uMask.value = mask;
     this.lights.material.uniforms.uTime.value = this.time;
     this.view.render({
-      room: this.room, flames: this.flames, extras: [this.lights, this.sparks], time: this.time,
+      room: this.room, flames: this.flames, yard: this.glass && this.yard.ready ? this.yard.texture : null, extras: [this.lights, this.sparks], time: this.time,
       look: {
         fire: FIRELIGHT, embers: 0.75 + 0.35 * Math.min(1.4, intensity), flash: this.flash,
         still: this.theme.light.still, exposure: this.theme.light.exposure, fade: this.fade * this.fade * (3 - 2 * this.fade),

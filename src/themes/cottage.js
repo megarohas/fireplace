@@ -4,15 +4,17 @@
 import * as THREE from 'three';
 import { opening, outset, hole, rubble, stone, block, loft, lathe, blob, needles, fibres, fur, join } from '../scene/kit.js';
 import { firebox, logs } from './hearth.js';
-import { arch, mortarWall, planks, shelfBooks, candle, picture, floorBoards, winterWindow } from './props.js';
+import { arch, mortarWall, planks, shelfBooks, candle, picture, floorBoards, yardWindow, curtain, curtainRod, geranium } from './props.js';
 
 const DOOR = { width: 1.12, height: 0.80, rise: 0.13, top: 'arch' };
 const FLOOR = -0.09;   // пол ниже пода топки: очаг стоит на каменной плите
 const SHELF = 1.27;    // верх каминной полки
 
+const WINDOW = [-1.47, 1.12, -0.16];   // середина стекла
+
 export default {
   label: 'Cottage',
-  view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.02, minWidth: 1.25 },
+  view: { eye: [0, 0.95, 3.6], center: [0, 0.66], half: 1.08, minWidth: 1.25 },
   light: { sky: [0.050, 0.060, 0.085], bounce: [0.085, 0.080, 0.075], window: [0.35, 0.55, 0.95], still: 1, exposure: 1.2 },
 
   build(kit) {
@@ -22,17 +24,17 @@ export default {
 
     // --- каменная труба: ячейки неправильной формы, подрезанные по краю арки
     const edge = hole(outset(line, 0.165));
-    for (const cell of rubble({ x0: -1.13, x1: 1.13, y0: FLOOR, y1: 2.0, count: 250, gap: 0.013, random: r, keepOut: edge })) {
+    for (const cell of rubble({ x0: -1.05, x1: 1.05, y0: FLOOR, y1: 2.0, count: 232, gap: 0.013, random: r, keepOut: edge })) {
       const poly = edge.trim(cell, 0.006);
       if (!poly) continue;
       const g = stone(poly, { depth: 0.09, round: 0.022, corner: 0.034, bulge: r.range(0.008, 0.022), rough: 0.0045, freq: 9, step: 0.028, seed: r.next() * 60 });
       kit.add(g, 'fieldstone', { at: [0, 0, r.range(-0.006, 0.010)], tint: r.pick(['#ffffff', '#f1e3d0', '#d5dbe4', '#e9cfb2', '#cfc7bd', '#f7efe6', '#c9b8a6']) });
     }
     arch(kit, line, { thickness: 0.17, piece: 0.135, depth: 0.16, material: 'fieldstone', tints: ['#efe0cb', '#e3d3bd', '#dcd6cf', '#ead9c4'], out: 0.035 });
-    mortarWall(kit, { x0: -1.125, x1: 1.125, y0: FLOOR, y1: 2.0, z: -0.022, line: outset(line, 0.08) });
+    mortarWall(kit, { x0: -1.045, x1: 1.045, y0: FLOOR, y1: 2.0, z: -0.022, line: outset(line, 0.08) });
 
     // --- балка-полка на двух кронштейнах
-    kit.add(block(2.40, 0.145, 0.27, { round: 0.016, rough: 0.010, freq: 5, step: 0.035, seed: 3 }), 'oak', { at: [0, SHELF - 0.0725, 0.115], seed: 11 });
+    kit.add(block(2.14, 0.145, 0.27, { round: 0.016, rough: 0.010, freq: 5, step: 0.035, seed: 3 }), 'oak', { at: [0, SHELF - 0.0725, 0.115], seed: 11 });
     for (const x of [-0.93, 0.93]) {
       kit.add(block(0.11, 0.17, 0.15, { round: 0.02, rough: 0.006, step: 0.03, seed: x }), 'oak', { at: [x, SHELF - 0.145 - 0.085, 0.07], tint: '#d8c4ae' });
     }
@@ -47,12 +49,12 @@ export default {
     rug(kit, FLOOR);
 
     // --- стены по бокам: горизонтальные доски
-    planks(kit, { x0: -3.2, x1: -1.10, y0: FLOOR, y1: 2.0, z: -0.16, height: 0.165, hole: [-1.72, -1.28, 0.70, 1.40] });
-    planks(kit, { x0: 1.10, x1: 3.2, y0: FLOOR, y1: 2.0, z: -0.16, height: 0.165 });
-    winterWindow(kit, [-1.50, 1.05, -0.16], 0.44, 0.70);
+    planks(kit, { x0: -3.2, x1: -1.02, y0: FLOOR, y1: 2.0, z: -0.16, height: 0.165, hole: [WINDOW[0] - 0.30, WINDOW[0] + 0.30, WINDOW[1] - 0.49, WINDOW[1] + 0.49] });
+    planks(kit, { x0: 1.02, x1: 3.2, y0: FLOOR, y1: 2.0, z: -0.16, height: 0.165 });
+    windowCorner(kit, WINDOW);
 
     // --- вещи на полке
-    shelfBooks(kit, [-1.12, SHELF, 0.08]);
+    shelfBooks(kit, [-1.01, SHELF, 0.08]);
     picture(kit, [-0.02, SHELF, 0.055], 0.52, 0.35);
     lantern(kit, [-0.50, SHELF, 0.12]);
     vase(kit, [0.50, SHELF, 0.10]);
@@ -72,6 +74,19 @@ export default {
     cat(kit, [-0.735, 0, 0.255]);
   },
 };
+
+/** Окно в сад: клетчатые шторы, на подоконнике герань, яблоки и кружка. */
+function windowCorner(kit, [x, y, z]) {
+  yardWindow(kit, WINDOW, { frame: 'plank', tint: '#e8d2b8', deep: 0.17 });
+  const low = y - 0.49 + 0.006, top = y + 0.49 + 0.135;
+  curtainRod(kit, [x, top, z + 0.085], 1.00);
+  for (const side of [-1, 1]) curtain(kit, [x + side * 0.355, top + 0.012, z + 0.085], top - low - 0.012, { side });
+  geranium(kit, [x - 0.105, low, z + 0.070], 0.92);
+  for (const [dx, dz, tint] of [[0.075, 0.085, '#b3261e'], [0.128, 0.060, '#c98a2c']]) {
+    kit.add(lathe([[0, 0.006], [0.012, 0], [0.024, 0.008], [0.030, 0.026], [0.026, 0.045], [0.014, 0.053], [0, 0.046]], 32), 'glaze', { at: [x + dx, low, z + dz], rot: [0, dx * 30, 0.08], tint });
+    kit.add(loft([[x + dx, low + 0.045, z + dz], [x + dx + 0.004, low + 0.064, z + dz]], 0.0016, { around: 6 }), 'bark');
+  }
+}
 
 /** Полосатый коврик перед очагом: нам виден только его край. */
 function rug(kit, y) {

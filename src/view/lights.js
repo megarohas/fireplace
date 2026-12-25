@@ -47,35 +47,6 @@ void main() {
 }
 `;
 
-// Снег за окном: каждая снежинка падает по кругу внутри оконного проёма. Маска та же, что у искр:
-// она равна единице только там, где сквозь стекло видна улица.
-const snowVertex = /* glsl */ `
-in vec3 position; in vec4 aFlake;       // x, y — откуда, z — скорость и размер, w — фаза
-uniform vec3 uEye; uniform vec4 uView; uniform float uTime; uniform vec3 uAt; uniform vec2 uSize;
-out vec2 vAt; out vec2 vScreen; flat out float vNear;
-void main() {
-  float near = aFlake.z, fall = fract(aFlake.y - uTime * (0.030 + 0.050 * near));
-  float side = fract(aFlake.x + 0.03 * sin(uTime * (0.5 + near) + aFlake.w * 6.28) + uTime * 0.006);
-  vec3 p = uAt + vec3((side - 0.5) * uSize.x, (fall - 0.5) * uSize.y, 0.0);
-  float k = uEye.z / (uEye.z - p.z);
-  vec2 c = (uEye.xy + (p.xy - uEye.xy) * k - uView.xy) / uView.zw;
-  vAt = position.xy; vNear = near;
-  vec2 q = c + position.xy * (0.0018 + 0.0032 * near) / uView.zw;
-  vScreen = q * 0.5 + 0.5;
-  gl_Position = vec4(q, 0.0, 1.0);
-}
-`;
-const snowFragment = /* glsl */ `
-precision highp float;
-in vec2 vAt; in vec2 vScreen; flat in float vNear;
-uniform sampler2D uMask;
-out vec4 outColor;
-void main() {
-  float d = smoothstep(1.0, 0.2, length(vAt));
-  outColor = vec4(vec3(0.42, 0.55, 0.78) * d * (0.18 + 0.5 * vNear) * textureLod(uMask, vScreen, 0.0).a, 0.0);
-}
-`;
-
 export class Lights {
   constructor(noise) {
     this.material = new THREE.RawShaderMaterial({
@@ -83,17 +54,12 @@ export class Lights {
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       uniforms: { uEye: { value: new THREE.Vector3() }, uView: { value: new THREE.Vector4() }, uTime: { value: 0 }, uNoise: { value: noise } },
     });
-    this.snowMaterial = new THREE.RawShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: snowVertex, fragmentShader: snowFragment, depthTest: false, depthWrite: false, transparent: true,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-      uniforms: { uEye: this.material.uniforms.uEye, uView: this.material.uniforms.uView, uTime: this.material.uniforms.uTime, uMask: { value: null }, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2() } },
-    });
     this.scene = new THREE.Scene();
     this.camera = new THREE.Camera();
   }
 
-  /** list — kit.sprites из темы, snow — kit.snow (место и размер окна) или ничего. */
-  set(list, snow) {
+  /** list — kit.sprites из темы. */
+  set(list) {
     for (const m of this.scene.children.slice()) { this.scene.remove(m); m.geometry.dispose(); }
     const quad = (material, attributes) => {
       const g = new THREE.InstancedBufferGeometry();
@@ -110,11 +76,6 @@ export class Lights {
         c.set(s.color); color.push(c.r, c.g, c.b, s.power);
       });
       quad(this.material, [['aAt', 3, at], ['aLook', 4, look], ['aColor', 4, color]]);
-    }
-    if (snow) {
-      this.snowMaterial.uniforms.uAt.value.fromArray(snow.at); this.snowMaterial.uniforms.uSize.value.fromArray(snow.size);
-      const flakes = []; for (let i = 0; i < 150; i++) flakes.push(Math.random(), Math.random(), Math.random() ** 2, Math.random());
-      quad(this.snowMaterial, [['aFlake', 4, flakes]]);
     }
   }
 

@@ -5,18 +5,10 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { fullscreenVertex } from '../scene/bake.glsl.js';
+import { pass, slot, target } from './passes.js';
 import * as glsl from './compose.glsl.js';
 
 const HALOS = 6; // сколько ступенек у свечения: больше — шире ореол
-
-const target = (w, h) => new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), {
-  type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
-});
-
-const pass = (fragmentShader, uniforms, vertexShader = fullscreenVertex, extra = {}) => new THREE.RawShaderMaterial({
-  glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra,
-});
-const slot = (value = null) => ({ value });
 
 export class View {
   constructor(renderer, noise) {
@@ -32,6 +24,7 @@ export class View {
       uLayer: slot([]), uDraft: slot([]), uSoft: slot(1),
       uRect: slot([new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]),
       uTime: slot(0), uAspect: slot(1), uFlame: slot(1.15), uEmbers: slot(1), uFlash: slot(0), uStill: slot(1),
+      uYard: slot(), uGlass: slot(new THREE.Vector4()),
       uFireTint: slot(new THREE.Color(1, 0.56, 0.235)), uEmberTint: slot(new THREE.Color(1, 0.27, 0.055)),
     }, glsl.sceneVertex);
     this.down = pass(glsl.downFragment, { uSource: slot(), uTexel: slot(new THREE.Vector2()), uFirst: slot(0) });
@@ -41,8 +34,8 @@ export class View {
     });
   }
 
-  /** Размер картинки в пикселях; view — что видно (см. themes). */
-  resize(width, height, view, flameSize) {
+  /** Размер картинки в пикселях; view — что видно (см. themes); glass — где стекло окна, если оно есть. */
+  resize(width, height, view, flameSize, glass) {
     [this.frame, ...(this.halos || []), ...(this.back || [])].forEach((t) => t?.dispose());
     this.frame = target(width, height);
     this.halos = []; this.back = [];
@@ -57,6 +50,11 @@ export class View {
       const a = project([-flameSize[0] / 2, 0, z], view), b = project([flameSize[0] / 2, flameSize[1], z], view);
       u.uRect.value[i].set(a[0], a[1], b[0] - a[0], b[1] - a[1]);
     });
+    this.glass = new THREE.Vector4();
+    if (glass) {
+      const { at: [x, y, z], size: [w, h] } = glass, a = project([x - w / 2, y - h / 2, z], view), b = project([x + w / 2, y + h / 2, z], view);
+      this.glass.set(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    }
   }
 
   #draw(material, to) {
@@ -66,10 +64,10 @@ export class View {
   }
 
   /**
-   * Нарисовать кадр. room — просчитанная комната из bake.js, flames — симуляция,
+   * Нарисовать кадр. room — просчитанная комната из bake.js, flames — симуляция, yard — вид за окном,
    * extras — объекты поверх сцены (искры, огоньки), look — яркости (см. stage.js).
    */
-  render({ room, flames, extras = [], time, look }) {
+  render({ room, flames, yard, extras = [], time, look }) {
     const { renderer, scene, down, up, final, halos, back, frame } = this;
     this.probe.uniforms.uHeat.value = flames.texture;
     this.#draw(this.probe, this.light);
@@ -77,6 +75,7 @@ export class View {
     const u = scene.uniforms;
     u.uLayer.value = room.target.textures; u.uDraft.value = room.draft.textures; u.uSoft.value = room.soft;
     u.uHeat.value = flames.texture;
+    u.uYard.value = yard ?? null; u.uGlass.value.copy(this.glass); if (!yard) u.uGlass.value.z = 0;
     u.uTime.value = time; u.uGain.value = look.fire; u.uEmbers.value = look.embers; u.uFlash.value = look.flash; u.uStill.value = look.still;
     this.#draw(scene, frame);
     for (const e of extras) e.render(renderer, frame);
