@@ -1,0 +1,16 @@
+{
+  "name": "fireplace",
+  "productName": "Fireplace",
+  "version": "0.1.0",
+  "description": "Procedural fullscreen fireplace",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
