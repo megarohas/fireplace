@@ -68,7 +68,7 @@ if (stage) {
 
 // ---------- меню ----------
 const menu = new Menu(state, {
-  tv,
+  tv, noLive: !!stage && !stage.canLive,
   fullscreen: electron ? () => electron.ipcRenderer.send('toggle-fullscreen') : null,
   /** Настройку поменяли: key — какую. */
   change(key) {

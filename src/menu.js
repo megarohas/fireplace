@@ -12,6 +12,7 @@ const MODES = { live: 'Live', recorded: 'Recorded' };
 const MODE_HINTS = {
   live: 'Fire and light are computed on the fly. Needs a decent graphics card.',
   recorded: 'Plays a minute of fire recorded in advance. Easy on any hardware.',
+  only: 'Plays a minute of fire recorded in advance. The graphics chip here cannot do Live.',
 };
 
 /** Надпись внизу экрана: сама гаснет через несколько секунд. */
@@ -23,7 +24,7 @@ export function hint(text) {
 }
 
 export class Menu {
-  /** state — настройки, их меню меняет само; on — { change(какая), fullscreen, tv }. */
+  /** state — настройки, их меню меняет само; on — { change(какая), fullscreen, tv, noLive }. */
   constructor(state, on) {
     this.state = state; this.on = on;
     this.panel = $('panel');
@@ -36,6 +37,7 @@ export class Menu {
     this.#choice('season', SEASONS);
     this.#choice('weather', WEATHER);
     this.#choice('mode', MODES);
+    if (on.noLive) $('mode').querySelector('[data-value=live]').disabled = true;
     this.#slider('vol', 'volume');
     this.#slider('intensity', 'intensity');
     this.#mark();
@@ -95,7 +97,7 @@ export class Menu {
       b.classList.toggle('active', chosen); b.setAttribute('aria-pressed', chosen);
     }
     $('outside').hidden = !THEMES[this.state.theme].window;          // в замке окна нет
-    $('modeHint').textContent = MODE_HINTS[this.state.mode];
+    $('modeHint').textContent = MODE_HINTS[this.on.noLive ? 'only' : this.state.mode];
   }
 
   /** Ползунок в процентах: закрашивает пройденную часть и показывает число. */
@@ -127,7 +129,7 @@ export class Menu {
 
   /** Стрелка: перейти на ближайшую кнопку в эту сторону. */
   #move(here, [dx, dy]) {
-    const all = [...this.panel.querySelectorAll('button, input')].filter((b) => b.offsetParent), from = here.getBoundingClientRect();
+    const all = [...this.panel.querySelectorAll('button, input')].filter((b) => b.offsetParent && !b.disabled), from = here.getBoundingClientRect();
     if (!all.includes(here)) { this.open(true); return; }
     let best = null, least = Infinity;
     for (const b of all) {

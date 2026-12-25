@@ -8,9 +8,11 @@ import { THEMES } from './themes/index.js';
 import { FLAME_SIZE, PLANES, FIRE_LIGHTS, BURNERS } from './themes/hearth.js';
 
 export class Live {
+  /** Потянет ли видеокарта: комната пишется в пять картинок сразу, а чипы телефонов и телевизоров часто умеют только в четыре. */
+  static fits(renderer) { const gl = renderer.getContext(); return gl.getParameter(gl.MAX_DRAW_BUFFERS) >= 5; }
+
   constructor(renderer, noise) {
-    const gl = renderer.getContext();
-    if (gl.getParameter(gl.MAX_DRAW_BUFFERS) < 5) throw new Error('видеокарта не умеет писать пять слоёв света сразу');
+    if (!Live.fits(renderer)) throw new Error('видеокарта не умеет писать пять слоёв света сразу');
     this.wall = { x: 3.05, y: 1.95 };     // до каких пор в темах построены стены, м
     this.room = new Room(renderer, noise);
     this.flames = new Flames(renderer, noise, FLAME_SIZE);

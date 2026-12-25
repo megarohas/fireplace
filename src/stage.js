@@ -25,6 +25,7 @@ export class Stage {
     this.renderer.autoClear = false;
     this.renderer.setPixelRatio(1);
     const noise = noiseVolume();
+    this.canLive = Live.fits(this.renderer);      // если нет, меню не даст выбрать Live
     this.source = recorded ? new Recording(this.renderer) : new Live(this.renderer, noise);
     this.view = new View(this.renderer, noise, recorded);
     this.sparks = new Sparks();
