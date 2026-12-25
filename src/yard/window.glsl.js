@@ -1,5 +1,9 @@
-// Что видно в окне: готовая картинка двора, а поверх неё живое — небо, ветер, снег, дождь
-// и капли на стекле. Координаты p: 0..1 по ширине и высоте стекла, (0, 0) — левый нижний угол.
+// Что видно в окне, в два слоя:
+//   backdropFragment — двор, небо и дым: всё медленное, пересчитывается десять раз в секунду;
+//   glassFragment    — поверх него снег, дождь, листья и само стекло с каплями: каждый кадр.
+// Координаты p: 0..1 по ширине и высоте стекла, (0, 0) — левый нижний угол.
+
+export const FLIES = 11;       // сколько светлячков
 
 const head = /* glsl */ `
 precision highp float;
@@ -7,6 +11,7 @@ precision highp sampler3D;
 in vec2 vUv;
 out vec4 outColor;
 uniform float uTime, uRain, uSnow, uShape;   // uShape — ширина стекла, делённая на высоту
+uniform vec4 uLife;                          // что летает в ясную погоду: лепестки, светлячки, листья, дым из трубы
 uniform sampler3D uNoise;
 float n(vec3 p) { return textureLod(uNoise, p / 64.0, 0.0).r; }
 float cloud(vec3 p) { return n(p) * 0.55 + n(p * 2.1 + 7.0) * 0.28 + n(p * 4.3 + 3.0) * 0.17; }
@@ -15,17 +20,20 @@ vec3 hash(vec2 p) {
   q += dot(q, q.yxz + 33.33);
   return fract((q.xxy + q.yzz) * q.zyx);
 }
+const vec2 LAMP = vec2(0.285, 0.585);
+// Насколько здесь светло от фонаря: им подсвечены снежинки, капли и туман
+float lampGlow(vec2 p) { vec2 d = (p - LAMP) * vec2(uShape, 1.0); return 1.0 / (1.0 + dot(d, d) * 90.0); }
 `;
 
-export const outsideFragment = head + /* glsl */ `
+/** Двор, небо и дым. rgb — цвет, a — глубина: по ней снег прячется за деревья. */
+export const backdropFragment = head + /* glsl */ `
 uniform sampler2D uNow, uNext;       // картинки: нынешнее время года и то, которое проявляется
 uniform vec3 uGainNow, uGainNext;    // яркость фонаря, луны и неба
 uniform float uBlend;                // 0 — видно uNow, 1 — uNext
-uniform vec4 uLife;                  // что летает в ясную погоду: лепестки, светлячки, листья, дым из трубы
 uniform vec3 uRange;
 
 const vec2 TILE = vec2(480.0, 784.0);
-const vec2 LAMP = vec2(0.285, 0.585), MOON = vec2(0.17, 0.885), CHIMNEY = vec2(0.445, 0.665);
+const vec2 MOON = vec2(0.17, 0.885), CHIMNEY = vec2(0.445, 0.665);
 
 vec3 tile(sampler2D t, vec2 at, vec2 p) {
   return textureLod(t, (at + clamp(p, 0.75 / TILE, 1.0 - 0.75 / TILE)) / vec2(3.0, 2.0), 0.0).rgb;
@@ -68,8 +76,45 @@ vec3 skyAt(vec2 p) {
   return mix(c, grey * (0.55 + 0.95 * thick) * (1.25 - 0.45 * high), cover);
 }
 
-// Насколько здесь светло от фонаря: им подсвечены снежинки, капли и туман
-float lampGlow(vec2 p) { vec2 d = (p - LAMP) * vec2(uShape, 1.0); return 1.0 / (1.0 + dot(d, d) * 90.0); }
+void main() {
+  vec2 p = vUv;
+  float depth, cover = max(uRain, uSnow);
+  vec4 c = yard(uNow, uGainNow, p, depth);
+  if (uBlend > 0.0) { float d2; vec4 c2 = yard(uNext, uGainNext, p, d2); c = mix(c, c2, uBlend); depth = mix(depth, d2, uBlend); }
+
+  // даль тонет в дымке: чуть-чуть ночью, заметно в снег и дождь
+  vec3 haze = mix(vec3(0.026, 0.038, 0.072), mix(vec3(0.040, 0.047, 0.064), vec3(0.088, 0.096, 0.122), uSnow / max(cover, 1e-3)), cover);
+  float far = depth * depth * (3.0 - 2.0 * depth);
+  vec3 color = mix(c.rgb, haze, far * mix(0.14, 0.62, cover));
+
+  // дым из трубы
+  vec2 s = (p - CHIMNEY) * vec2(uShape, 1.0);
+  if (uLife.w > 0.0 && s.y > -0.005) {
+    float bend = s.x - s.y * 0.35 - 0.03 * sin(s.y * 14.0 - uTime * 0.35) * smoothstep(0.0, 0.2, s.y), wide = 0.010 + s.y * 0.16;
+    float puff = smoothstep(1.0, 0.1, abs(bend) / wide) * smoothstep(0.32, 0.03, s.y) * smoothstep(0.32, 0.72, cloud(vec3(s.x * 34.0, s.y * 26.0 - uTime * 0.9, uTime * 0.15)));
+    // дым виден только на фоне неба и дальнего леса
+    color = mix(color, haze * 1.7 + vec3(0.035, 0.036, 0.042), puff * 0.75 * uLife.w * smoothstep(0.55, 0.75, depth));
+  }
+  color = mix(color, skyAt(p), c.a);
+  if (uLife.w > 0.0 && s.y > -0.005 && c.a > 0.0) {
+    float bend = s.x - s.y * 0.35 - 0.03 * sin(s.y * 14.0 - uTime * 0.35) * smoothstep(0.0, 0.2, s.y), wide = 0.010 + s.y * 0.16;
+    float puff = smoothstep(1.0, 0.1, abs(bend) / wide) * smoothstep(0.32, 0.03, s.y) * smoothstep(0.32, 0.72, cloud(vec3(s.x * 34.0, s.y * 26.0 - uTime * 0.9, uTime * 0.15)));
+    color = mix(color, haze * 1.7 + vec3(0.035, 0.036, 0.042), puff * 0.75 * uLife.w * c.a);
+  }
+
+  // ореол фонаря в сыром воздухе
+  float glow = lampGlow(p);
+  color += vec3(1.0, 0.60, 0.26) * (0.018 + 0.085 * cover) * glow * glow * 1.6;
+
+  outColor = vec4(max(color, 0.0), depth);
+}
+`;
+
+/** Погода и стекло: в дождь по нему бегут капли и в каждой виден перевёрнутый двор, зимой в углах изморозь. */
+export const glassFragment = head + /* glsl */ `
+uniform sampler2D uOutside;
+uniform float uFrost;
+uniform vec3 uFly[${FLIES}];                   // светлячки: место и яркость каждого
 
 // Слой снежинок: scale — сколько клеток по высоте окна, size — размер в долях клетки
 float flakes(vec2 p, float scale, float speed, float size, float seed) {
@@ -105,52 +150,24 @@ float falling(vec2 p, float scale, float speed, float size, float seed) {
   return smoothstep(1.0, 0.7, length(d / (size * vec2(1.0, 0.55 * flip))));
 }
 
-void main() {
-  vec2 p = vUv;
-  float depth, cover = max(uRain, uSnow);
-  vec4 c = yard(uNow, uGainNow, p, depth);
-  if (uBlend > 0.0) { float d2; vec4 c2 = yard(uNext, uGainNext, p, d2); c = mix(c, c2, uBlend); depth = mix(depth, d2, uBlend); }
-
-  // даль тонет в дымке: чуть-чуть ночью, заметно в снег и дождь
-  vec3 haze = mix(vec3(0.026, 0.038, 0.072), mix(vec3(0.040, 0.047, 0.064), vec3(0.088, 0.096, 0.122), uSnow / max(cover, 1e-3)), cover);
-  float far = depth * depth * (3.0 - 2.0 * depth);
-  vec3 color = mix(c.rgb, haze, far * mix(0.14, 0.62, cover));
-
+// Всё, что летит между двором и стеклом
+vec3 weather(vec2 p, vec3 color, float depth) {
+  float glow = lampGlow(p);
   // капли разбиваются о землю: короткие искорки, под фонарём ярче
   if (uRain > 0.0 && p.y < 0.25) {
     vec2 q = p * vec2(uShape * 95.0, 150.0), cell = floor(q);
     float beat = uTime * 2.3 + hash(cell).x * 9.0;
     vec3 h = hash(cell + floor(beat) * 7.0);
     vec2 d = (p - vec2(LAMP.x, 0.17)) * vec2(uShape * 4.0, 7.0);
-    color += (vec3(0.03, 0.035, 0.045) + vec3(0.75, 0.45, 0.19) / (1.0 + dot(d, d) * 5.0)) * uRain * (1.0 - far) * step(0.70, h.z)
+    color += (vec3(0.03, 0.035, 0.045) + vec3(0.75, 0.45, 0.19) / (1.0 + dot(d, d) * 5.0)) * uRain * (1.0 - depth * depth * (3.0 - 2.0 * depth)) * step(0.70, h.z)
            * smoothstep(0.30, 0.05, length(fract(q) - 0.3 - 0.4 * h.xy)) * smoothstep(0.25, 0.0, fract(beat)) * smoothstep(0.25, 0.20, p.y);
   }
-
-  // дым из трубы
-  vec2 s = (p - CHIMNEY) * vec2(uShape, 1.0);
-  if (uLife.w > 0.0 && s.y > -0.005) {
-    float bend = s.x - s.y * 0.35 - 0.03 * sin(s.y * 14.0 - uTime * 0.35) * smoothstep(0.0, 0.2, s.y), wide = 0.010 + s.y * 0.16;
-    float puff = smoothstep(1.0, 0.1, abs(bend) / wide) * smoothstep(0.32, 0.03, s.y) * smoothstep(0.32, 0.72, cloud(vec3(s.x * 34.0, s.y * 26.0 - uTime * 0.9, uTime * 0.15)));
-    // дым виден только на фоне неба и дальнего леса
-    color = mix(color, haze * 1.7 + vec3(0.035, 0.036, 0.042), puff * 0.75 * uLife.w * smoothstep(0.55, 0.75, depth));
-  }
-  color = mix(color, skyAt(p), c.a);
-  if (uLife.w > 0.0 && s.y > -0.005 && c.a > 0.0) {
-    float bend = s.x - s.y * 0.35 - 0.03 * sin(s.y * 14.0 - uTime * 0.35) * smoothstep(0.0, 0.2, s.y), wide = 0.010 + s.y * 0.16;
-    float puff = smoothstep(1.0, 0.1, abs(bend) / wide) * smoothstep(0.32, 0.03, s.y) * smoothstep(0.32, 0.72, cloud(vec3(s.x * 34.0, s.y * 26.0 - uTime * 0.9, uTime * 0.15)));
-    color = mix(color, haze * 1.7 + vec3(0.035, 0.036, 0.042), puff * 0.75 * uLife.w * c.a);
-  }
-
-  // ореол фонаря в сыром воздухе
-  float glow = lampGlow(p);
-  color += vec3(1.0, 0.60, 0.26) * (0.018 + 0.085 * cover) * glow * glow * 1.6;
-
   if (uSnow > 0.0) {
     vec3 lit = vec3(0.150, 0.170, 0.215) + vec3(1.0, 0.66, 0.34) * glow * 0.75;
     float snow = 0.0;
-    snow += flakes(p, 60.0, 5.0, 0.17, 1.0) * 0.45 * smoothstep(0.45, 0.60, depth);    // дальние — за деревьями
-    snow += flakes(p, 38.0, 4.2, 0.17, 2.0) * 0.60 * smoothstep(0.22, 0.36, depth);
-    snow += flakes(p, 25.0, 3.6, 0.17, 3.0) * 0.75 * smoothstep(0.05, 0.12, depth);
+    if (depth > 0.45) snow += flakes(p, 60.0, 5.0, 0.17, 1.0) * 0.45 * smoothstep(0.45, 0.60, depth);    // дальние — за деревьями
+    if (depth > 0.22) snow += flakes(p, 38.0, 4.2, 0.17, 2.0) * 0.60 * smoothstep(0.22, 0.36, depth);
+    if (depth > 0.05) snow += flakes(p, 25.0, 3.6, 0.17, 3.0) * 0.75 * smoothstep(0.05, 0.12, depth);
     snow += flakes(p, 16.0, 3.0, 0.16, 4.0) * 0.90;
     snow += flakes(p, 10.0, 2.5, 0.15, 5.0);
     snow += flakes(p, 6.0, 2.0, 0.13, 6.0) * 0.8;                                       // у самого стекла
@@ -162,7 +179,7 @@ void main() {
     color += lit * rain * uRain;
   }
 
-  float calm = 1.0 - cover;
+  float calm = 1.0 - max(uRain, uSnow);
   if (uLife.x * calm > 0.0) {
     vec3 lit = vec3(0.115, 0.095, 0.125) + vec3(1.0, 0.62, 0.42) * glow * 0.8;
     color = mix(color, lit, (falling(p, 11.0, 0.42, 0.10, 1.0) + falling(p, 17.0, 0.55, 0.10, 2.0)) * uLife.x * calm);
@@ -171,21 +188,16 @@ void main() {
     vec3 lit = vec3(0.060, 0.026, 0.012) + vec3(1.0, 0.38, 0.08) * glow * 0.75;
     color = mix(color, lit, (falling(p, 8.0, 0.50, 0.13, 3.0) + falling(p, 13.0, 0.62, 0.13, 4.0)) * uLife.z * calm);
   }
-  if (uLife.y * calm > 0.0) for (int i = 0; i < 11; i++) {                               // светлячки
-    vec3 h = hash(vec2(float(i) * 7.3, 2.0)); float t = uTime * (0.10 + 0.08 * h.x) + h.y * 40.0;
-    vec2 at = vec2(0.08 + 0.84 * fract(h.x * 3.7 + 0.10 * sin(t * 1.7) + 0.05 * sin(t * 3.1)), 0.10 + 0.26 * h.z + 0.035 * sin(t * 2.3) + 0.02 * cos(t * 4.1));
-    vec2 d = (p - at) * vec2(uShape, 1.0);
-    float blink = smoothstep(0.35, 0.95, sin(uTime * (0.55 + 0.5 * h.y) + h.z * 30.0));
-    color += vec3(0.72, 1.0, 0.22) * blink * (1.6 * smoothstep(0.0032, 0.0008, length(d)) + 0.00004 / (dot(d, d) + 0.0002)) * uLife.y * calm;
+  if (uLife.y * calm > 0.0 && p.y < 0.6) {                                               // светлячки: точка и слабый ореол
+    float light = 0.0;
+    for (int i = 0; i < ${FLIES}; i++) {
+      vec2 d = (p - uFly[i].xy) * vec2(uShape, 1.0); float far = dot(d, d);
+      light += uFly[i].z * (1.6 * smoothstep(1.0e-5, 0.6e-6, far) + 0.00004 / (far + 0.0002));
+    }
+    color += vec3(0.72, 1.0, 0.22) * light * uLife.y * calm;
   }
-  outColor = vec4(max(color, 0.0), 1.0);
+  return color;
 }
-`;
-
-/** Стекло: в дождь по нему бегут капли и в каждой виден перевёрнутый двор, зимой в углах изморозь. */
-export const glassFragment = head + /* glsl */ `
-uniform sampler2D uOutside;
-uniform float uFrost;
 
 // Капли в клетках: одни появляются и высыхают. xy — куда гнётся свет, z — есть ли капля
 vec3 beads(vec2 q, float scale, float seed, float amount) {
@@ -222,7 +234,8 @@ vec3 runners(vec2 q, float columns, float seed) {
 
 void main() {
   vec2 q = vUv * vec2(uShape, 1.0);
-  vec3 color = textureLod(uOutside, vUv, 0.0).rgb;
+  vec4 back = textureLod(uOutside, vUv, 0.0);
+  vec3 color = weather(vUv, back.rgb, back.a);
   if (uRain > 0.0) {
     vec3 d = runners(q, 11.0, 1.0);
     if (d.z == 0.0) d = runners(q + vec2(0.041, 0.0), 14.0, 2.0);
@@ -241,10 +254,12 @@ void main() {
     // изморозь растёт от углов каждого стекла
     vec2 pane = fract(vUv * vec2(2.0, 3.0)), edge = min(pane, 1.0 - pane) * vec2(0.5 * uShape, 0.3333);
     float corner = 1.0 - smoothstep(0.0, 0.085, length(edge) * 0.62 + min(edge.x, edge.y) * 0.75);
-    vec3 a = vec3(q * 120.0, 1.0);
-    float crystals = abs(n(a) - n(a.yxz * vec3(0.9, 1.1, 1.0) + 9.0)), fine = n(vec3(q * 420.0, 3.0));
-    float ice = smoothstep(0.25, 1.0, corner + 0.55 * (n(vec3(q * 34.0, 6.0)) - 0.5)) * (0.30 + 0.9 * smoothstep(0.30, 0.0, crystals) * (0.4 + 0.6 * fine));
-    color = mix(color, textureLod(uOutside, vUv, 3.0).rgb * 0.65 + vec3(0.085, 0.098, 0.125), clamp(ice, 0.0, 0.85) * uFrost);
+    if (corner > 0.0) {
+      vec3 a = vec3(q * 120.0, 1.0);
+      float crystals = abs(n(a) - n(a.yxz * vec3(0.9, 1.1, 1.0) + 9.0)), fine = n(vec3(q * 420.0, 3.0));
+      float ice = smoothstep(0.25, 1.0, corner + 0.55 * (n(vec3(q * 34.0, 6.0)) - 0.5)) * (0.30 + 0.9 * smoothstep(0.30, 0.0, crystals) * (0.4 + 0.6 * fine));
+      color = mix(color, textureLod(uOutside, vUv, 3.0).rgb * 0.65 + vec3(0.085, 0.098, 0.125), clamp(ice, 0.0, 0.85) * uFrost);
+    }
   }
   outColor = vec4(color, 1.0);
 }
