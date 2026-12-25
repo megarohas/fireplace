@@ -79,7 +79,7 @@ is why the tongues of flame go around the logs.
 - the flames come from 13 burners placed along the logs and the embers;
 - up to 200 sparks fly on top.
 
-The start is random, so the fire never repeats.
+The start is random, so in Live the fire never repeats.
 
 ## 4. The frame is put together
 

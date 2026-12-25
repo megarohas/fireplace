@@ -4,7 +4,7 @@
 
 # Fireplace
 
-**Живой камин во весь экран: пламя считается на ходу и никогда не повторяется, комната мерцает вместе с ним, а за окном идёт снег.**
+**Живой камин во весь экран: пламя — симуляция настоящего огня, комната мерцает вместе с ним, а за окном идёт снег.**
 
 [![Скачать](https://img.shields.io/github/v/release/megarohas/fireplace?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C&color=e8702a&style=for-the-badge)](https://github.com/megarohas/fireplace/releases/latest)
 &nbsp;

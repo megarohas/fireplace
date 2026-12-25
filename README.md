@@ -4,7 +4,7 @@
 
 # Fireplace
 
-**A living fireplace for your whole screen: the flames are simulated and never repeat, the room flickers with them, and outside the window it is snowing.**
+**A living fireplace for your whole screen: the flames are a simulation of real fire, the room flickers with them, and outside the window it is snowing.**
 
 [![Download](https://img.shields.io/github/v/release/megarohas/fireplace?label=Download&color=e8702a&style=for-the-badge)](https://github.com/megarohas/fireplace/releases/latest)
 &nbsp;
