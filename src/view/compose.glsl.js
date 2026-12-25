@@ -10,7 +10,7 @@ precision highp sampler3D;
 /** Цвет пламени по жару. Снизу вверх: тёмно-красный → оранжевый → жёлтый → почти белый. */
 const flameColor = /* glsl */ `
 vec3 flameColor(vec4 gas) {
-  float h = max(gas.r, 0.0);
+  float h = max(gas.r, 1e-5);                            // не ровно ноль: pow(0, 1.5) на видеочипах Mali даёт «не число»
   vec3 c = vec3(1.00, 0.20, 0.022) * pow(h, 1.5) * 2.4;
   c += vec3(1.00, 0.48, 0.085) * pow(max(h - 0.22, 0.0), 1.8) * 7.5;
   c += vec3(1.00, 0.76, 0.34) * pow(max(h - 0.62, 0.0), 2.0) * 15.0;
