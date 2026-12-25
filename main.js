@@ -1,7 +1,10 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme } = require('electron');
 const path = require('path');
 
 let win = null;
+
+// тёмная рамка окна в тон картинке, даже если в системе светлая тема
+nativeTheme.themeSource = 'dark';
 
 function createWindow() {
   win = new BrowserWindow({

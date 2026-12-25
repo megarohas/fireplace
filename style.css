@@ -1,0 +1,67 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+body { font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #eadcc8; user-select: none; }
+body.idle { cursor: none; }
+
+/* cover: пока окно тянут мышью, старая картинка обрезается, а не сплющивается */
+canvas { display: block; width: 100vw; height: 100vh; object-fit: cover; }
+
+#loading, #soundhint {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  color: rgba(255, 226, 190, 0.55); letter-spacing: 0.02em; pointer-events: none;
+  transition: opacity 1s;
+}
+#loading { top: 50%; font-size: 15px; animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { color: rgba(255, 226, 190, 0.25); } }
+#soundhint { bottom: 26px; text-shadow: 0 1px 6px #000; animation: leave 1.5s 9s forwards; }
+.gone { opacity: 0; }
+@keyframes leave { to { opacity: 0; } }
+
+#gear {
+  position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(24, 16, 11, 0.45); border: 1px solid rgba(255, 214, 165, 0.16); border-radius: 50%;
+  backdrop-filter: blur(14px); opacity: 0.7; transition: opacity 0.4s, background 0.2s;
+}
+#gear:hover { opacity: 1; background: rgba(60, 38, 22, 0.7); }
+#gear svg { width: 20px; fill: none; stroke: #f0d9ba; stroke-width: 1.7; stroke-linecap: round; }
+body.idle #gear { opacity: 0; }
+
+#panel {
+  position: fixed; right: 20px; bottom: 76px; width: 348px; padding: 14px;
+  background: rgba(22, 15, 11, 0.62); border: 1px solid rgba(255, 214, 165, 0.14); border-radius: 18px;
+  backdrop-filter: blur(26px) saturate(1.3); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  opacity: 0; transform: translateY(10px); visibility: hidden;
+  transition: opacity 0.22s, transform 0.22s, visibility 0.22s;
+}
+#panel.open { opacity: 1; transform: none; visibility: visible; }
+
+#themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.theme {
+  position: relative; height: 84px; overflow: hidden; cursor: pointer;
+  border: 0; border-radius: 11px; background: #2a1c13 center / cover;
+  box-shadow: inset 0 0 0 1px rgba(255, 214, 165, 0.14); transition: box-shadow 0.18s, filter 0.18s;
+  filter: brightness(0.75);
+}
+.theme:hover { filter: brightness(1); }
+.theme.active { filter: brightness(1.05); box-shadow: inset 0 0 0 2px #ffab57; }
+.theme span {
+  position: absolute; inset: auto 0 0; padding: 18px 8px 6px; text-align: left;
+  font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #fff1dd;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+}
+
+label { display: flex; justify-content: space-between; margin: 0 2px 7px; color: rgba(240, 222, 198, 0.8); }
+output { color: rgba(240, 222, 198, 0.5); font-variant-numeric: tabular-nums; }
+input[type=range] {
+  appearance: none; width: 100%; height: 4px; margin-bottom: 18px; border-radius: 2px; cursor: pointer; outline-offset: 8px;
+  background: linear-gradient(90deg, #ff9a3d var(--fill, 50%), rgba(255, 226, 190, 0.16) var(--fill, 50%));
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff3e2; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.foot { display: flex; justify-content: space-between; align-items: center; margin: 0 2px; font-size: 12px; color: rgba(240, 222, 198, 0.42); }
+.foot button { padding: 6px 10px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; color: #eadcc8; background: rgba(255, 226, 190, 0.09); }
+.foot button:hover { background: rgba(255, 226, 190, 0.17); }
+kbd { margin-left: 5px; font: inherit; opacity: 0.5; }
