@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4 — 2026-12-25
+
+- **Mac and Windows:** the screen no longer turns off while the fireplace is open. Minimize or close it, and the display follows the
+  system settings again. On Android it has always been this way.
+
 ## 1.0.3 — 2026-12-25
 
 The first public release. The picture, the fire and the sound are the same as in 1.0.2.

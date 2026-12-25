@@ -90,4 +90,11 @@ sound.start().then((on) => {
 });
 // a minimized fireplace is silent on a phone and a TV, and keeps crackling on a computer
 if (android) document.addEventListener('visibilitychange', () => sound.pause(document.hidden));
+// the screen does not turn off while the fireplace is in sight. On Android the wrapper takes care of that; on a computer the
+// lock goes away by itself when the window is minimized, so it is taken again every time the window comes back
+if (electron) {
+  const keepScreenOn = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => { /* hidden again already */ }); };
+  document.addEventListener('visibilitychange', keepScreenOn);
+  keepScreenOn();
+}
 if (tv && !localStorage.getItem('fireplace-hello')) { localStorage.setItem('fireplace-hello', '1'); hint('Press OK for settings'); }

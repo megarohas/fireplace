@@ -188,8 +188,7 @@ No. Everything is inside the app, and it never goes online. The APK does not eve
 <summary><b>Will the screen turn off?</b></summary>
 <br>
 
-On Android it stays on while the fireplace is open. On a computer the display follows your system settings: if it turns off too early, choose
-a longer time in the energy settings.
+No, it stays on while the fireplace is open. On a computer, minimize or close it and the display follows your system settings again.
 </details>
 
 <details>
