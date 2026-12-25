@@ -10,7 +10,8 @@
     "start": "electron .",
     "bake": "electron tools/bake.js",
     "dist:mac": "electron-builder --mac dir --arm64 && node tools/make-dmg.mjs",
-    "dist:win": "electron-builder --win nsis portable --x64"
+    "dist:win": "electron-builder --win nsis portable --x64",
+    "dist:android": "sh android/build.sh"
   },
   "devDependencies": {
     "electron": "^33.0.0",
