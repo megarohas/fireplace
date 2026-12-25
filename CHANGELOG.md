@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.5 — 2026-12-25
+
+- **Recorded is now the default everywhere**, on Mac and Windows too. Live is an option in the menu. If you liked it, turn it on once more:
+  what older versions saved does not count, because they saved Live even when nobody chose it.
+- **Windows:** the fireplace shows up. Before, “Lighting the fire…” blinked forever: the Direct3D compiler choked on the shader that lights
+  the room in Live mode, after a minute or two everything froze, and it all started over. Now the app draws through OpenGL, and
+  Live is there in seconds. Where Windows has no OpenGL, the Live button is gray, and Recorded works as usual.
+- **Live:** if there is no picture for a minute, or the graphics driver crashes before it appears, the fireplace switches to Recorded by itself.
+
 ## 1.0.4 — 2026-12-25
 
 - **Mac and Windows:** the screen no longer turns off while the fireplace is open. Minimize or close it, and the display follows the
