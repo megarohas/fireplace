@@ -1,15 +1,20 @@
 {
   "name": "fireplace",
   "productName": "Fireplace",
-  "version": "0.1.0",
-  "description": "Procedural fullscreen fireplace",
+  "version": "1.0.0",
+  "description": "Fullscreen fireplace for Mac, Windows, Android and Android TV",
+  "author": "megarohas",
+  "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "bake": "electron tools/bake.js"
+    "bake": "electron tools/bake.js",
+    "dist:mac": "electron-builder --mac dir --arm64 && node tools/make-dmg.mjs",
+    "dist:win": "electron-builder --win nsis portable --x64"
   },
   "devDependencies": {
-    "electron": "^33.0.0"
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0"
   },
   "allowScripts": {
     "electron@33.4.11": true
@@ -17,5 +22,57 @@
   "dependencies": {
     "three": "^0.188.0",
     "three-mesh-bvh": "^0.10.1"
+  },
+  "build": {
+    "appId": "com.megarohas.fireplace",
+    "productName": "Fireplace",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "electronLanguages": [
+      "en",
+      "ru"
+    ],
+    "files": [
+      "main.js",
+      "index.html",
+      "style.css",
+      "renderer.js",
+      "src/**",
+      "assets/**",
+      "!node_modules/three/src/**",
+      "!node_modules/three/build/*.{min.js,cjs}",
+      "!node_modules/three/build/three.{webgpu,tsl,nodes}*",
+      "!node_modules/three-mesh-bvh/src/**",
+      "!node_modules/three-mesh-bvh/build/*.{cjs,map}",
+      "!node_modules/three-mesh-bvh/build/webgpu*",
+      {
+        "from": "node_modules/three/examples/jsm",
+        "to": "node_modules/three/examples/jsm",
+        "filter": [
+          "postprocessing/Pass.js",
+          "math/ImprovedNoise.js"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.lifestyle",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false
+    },
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "${productName}-${version}-windows-setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-windows-portable.${ext}"
+    }
   }
 }
