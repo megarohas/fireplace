@@ -30,14 +30,15 @@
 
 ## What is this?
 
-Most fireplaces for a screen are a video in a loop. **Fireplace** is a small 3D world instead:
+Most fireplaces for a screen are a film in a loop. **Fireplace** is a small 3D world instead:
 
-- the **fire is a simulation of hot gas**, so it burns differently every time;
+- the **fire is a simulation of hot gas**, not a film: you see a minute of it computed in advance, and in Live mode it never repeats;
 - the **light comes from the fire**: the bricks, the copper kettle and the sleeping cat flicker together with the flames;
 - **outside the window it is always night**: choose winter, spring, summer or autumn, and clear sky, rain or snow;
 - the **crackle is real**: it is cut from recordings of real fire, and a loud pop throws sparks.
 
-The room, the fire and the weather are computed by your computer itself. A weak device shows a ready recording of the same.
+The fire and the light in the room are computed in advance, so it runs on almost anything. And if you have a decent graphics card, turn on
+[Live](#live-and-recorded): your computer will compute the same fire and the same light by itself, while you watch.
 
 One program for **Mac, Windows, Android phones and tablets, and Android TV**. It is free and open source, has no ads and no accounts,
 and works without the internet.
@@ -80,8 +81,8 @@ Columns: winter, spring, summer, autumn. Rows: clear, rain, snow.
 - 🔊 **Real crackle** and a low hum, with a volume slider.
 - 📺 **At home on a TV.** The arrows, OK and Back on the remote are enough.
 - 🫥 **Nothing in the way.** After three seconds the button and the cursor hide, and only the fire remains.
-- 🪶 **Runs on weak devices too.** For them there is a [Recorded](#live-and-recorded) mode: a steady 30 frames per second on a TV box with
-  2 GB of memory.
+- 🪶 **Runs on weak devices too**: a steady 30 frames per second on a TV box with 2 GB of memory.
+- 🧪 **A [Live](#live-and-recorded) mode** for the curious: a gas simulation and ray tracing right on your graphics card.
 - 🔒 **Private.** The app never goes online. On Android it asks for no permissions at all.
 
 ## Install
@@ -168,10 +169,10 @@ The menu has a **Picture** switch with two modes:
 | Fire | a gas simulation, new every time | a one-minute recording in a loop |
 | Light in the room | computed with rays at launch | computed in advance, stored in files |
 | Flickering walls, sparks, weather, fire strength | live | also live |
-| Made for | a computer with a decent graphics chip | a TV, a tablet, an old laptop |
+| Made for | the curious and for benchmarks; needs a decent graphics chip | every evening, on any device |
 
-A computer starts in Live, Android starts in Recorded. If Live crashes the graphics driver, the next launch switches to Recorded by itself. If
-Recorded cannot keep up, it draws fewer pixels by itself.
+The fireplace starts in Recorded. Turn Live on in the menu, and it will stay on until you change your mind. If Live crashes the graphics driver
+or shows nothing for a minute, the fireplace goes back to Recorded by itself. If Recorded cannot keep up, it draws fewer pixels by itself.
 
 The graphics chips of many phones, tablets and TVs cannot do Live. There this button is gray.
 
@@ -192,10 +193,10 @@ No, it stays on while the fireplace is open. On a computer, minimize or close it
 </details>
 
 <details>
-<summary><b>The room is a little blurry right after launch. Is that normal?</b></summary>
+<summary><b>In Live the room is a little blurry at first. Is that normal?</b></summary>
 <br>
 
-Yes. In Live mode the light in the room is computed anew after every launch, change of the room or of the window size. First you see a soft
+Yes. Live computes the light in the room anew after every launch, change of the room or of the window size. First you see a soft
 draft, and within about half a minute it becomes sharp.
 </details>
 
@@ -203,8 +204,8 @@ draft, and within about half a minute it becomes sharp.
 <summary><b>The fans get loud or the laptop gets warm</b></summary>
 <br>
 
-Live simulates the fire up to 60 times per second, and the graphics chip has real work to do. Switch **Picture** to **Recorded**: it looks almost the
-same and is much lighter.
+Live simulates the fire up to 60 times per second, and the graphics chip has real work to do. Switch **Picture** back to **Recorded**: it looks almost
+the same and is much lighter.
 </details>
 
 <details>
@@ -264,7 +265,7 @@ the fire, and it costs next to nothing.
 *The light of the left, middle and right part of the flames; of the embers; of the candles and the window; and all of it together.*
 
 - **Rooms**: 670,000 to 860,000 triangles each, built by code. No downloaded models, no photo textures.
-- **Light**: path tracing on the graphics chip, 80 passes: about half a minute on an Apple M4.
+- **Light**: path tracing on the graphics chip, 80 passes: about half a minute on an Apple M4. Recorded has it ready, Live does it at launch.
 - **Fire**: a gas simulation in three layers, 60 steps per second.
 - **Yard**: up to 4.5 million triangles, computed in advance. Sky, snow, rain and drops on the glass are drawn on the fly.
 

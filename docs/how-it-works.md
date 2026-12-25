@@ -128,6 +128,8 @@ Files: [src/audio.js](../src/audio.js), [tools/sound.mjs](../tools/sound.mjs)
 
 Files: [src/recorded](../src/recorded), [tools/bake.js](../tools/bake.js)
 
+This is the mode the fireplace starts in. Live is an option in the menu.
+
 | Step | Live | Recorded |
 |---|---|---|
 | Light in the room | path traced at launch | four pictures per room in `assets/rooms` |

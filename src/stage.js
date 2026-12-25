@@ -2,8 +2,8 @@
 // renderer.js only calls setTheme(), setYard(), resize(), frame() and crackle() from here.
 //
 // The room and the fire come from a "source". There are two, and they look the same from outside:
-//   live.js                — everything is computed right now;
-//   recorded/recording.js  — everything was recorded in advance, for weak devices.
+//   recorded/recording.js  — everything was recorded in advance: this is what a new user sees, it runs on anything;
+//   live.js                — everything is computed right now: an option in the menu, for a decent graphics card.
 
 import * as THREE from 'three';
 import { noiseVolume } from './scene/bake.js';

@@ -18,11 +18,13 @@ document.body.classList.toggle('android', android); document.body.classList.togg
 
 // ---------- settings: they live in localStorage, the key is unchanged ----------
 const STATE_KEY = 'fireplace-state-v2';
-const state = { theme: 'cottage', season: 'winter', weather: 'snow', mode: android ? 'recorded' : 'live', volume: 0.6, intensity: 1.0 };
+const state = { theme: 'cottage', season: 'winter', weather: 'snow', mode: 'recorded', volume: 0.6, intensity: 1.0 };
 try { Object.assign(state, JSON.parse(localStorage.getItem(STATE_KEY) || '{}')); } catch { /* corrupted: use the defaults */ }
 if (!THEMES[state.theme]) state.theme = 'cottage';
 if (!SEASONS[state.season]) state.season = 'winter';
 if (!WEATHER[state.weather]) state.weather = 'snow';
+// up to 1.0.4 a computer started in Live and saved that along with the other settings: only a mode chosen in the menu counts
+if (!state.modeChosen) state.mode = 'recorded';
 const save = () => localStorage.setItem(STATE_KEY, JSON.stringify(state));
 
 // ---------- safety catch: Live mode can be too much for the graphics driver ----------
@@ -78,6 +80,7 @@ const menu = new Menu(state, {
   fullscreen: electron ? () => electron.ipcRenderer.send('toggle-fullscreen') : null,
   /** A setting was changed: key says which one. */
   change(key) {
+    if (key === 'mode') state.modeChosen = true;
     save();
     if (key === 'theme') stage?.setTheme(state.theme);
     if (key === 'season' || key === 'weather') stage?.setYard(state.season, state.weather);
