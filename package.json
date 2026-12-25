@@ -12,5 +12,9 @@
   },
   "allowScripts": {
     "electron@33.4.11": true
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "three-mesh-bvh": "^0.10.1"
   }
 }
